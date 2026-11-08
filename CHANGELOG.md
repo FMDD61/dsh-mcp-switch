@@ -3,6 +3,25 @@
 Versions before 0.5.0 were development iterations without a published changelog; the measurements and
 the reasoning behind them are in [`docs/measurements.md`](docs/measurements.md).
 
+## 0.8.2 — 2026-11-08
+
+dsh **0.2.2-alpha.2 / alpha.3 / 0.2.2-rc.1** compatibility. **No source change** — the three seams
+this plugin calls (`scrubbedParentEnv`, `withFileLock`/`writeFileAtomic`, `resolveDshHome`) are
+unchanged in 0.2.2; the work is the peer-range correction the 0.2.2 prereleases need.
+
+- **Peer ranges now admit the 0.2.2 line under plain semver too.** The `|| >=0.2.1-0 <0.3.0-0`
+  clause covers the host *gate* for 0.2.2 (it evaluates with `includePrerelease: true`), but a plain
+  `semver.satisfies` — what npm and pnpm use for peer validation — matches a prerelease only when
+  some comparator shares its tuple. No comparator had the `0.2.2` tuple, so every 0.2.2 prerelease
+  (the entire published 0.2.2 line today) read as out of range. All three gated peers gained
+  **`|| >=0.2.2-0 <0.3.0-0`**. The whole 0.3.0 line is still refused under both matchers.
+- **Verified on dsh 0.2.2-rc.1**: all 14 hermetic lab suites pass unchanged with the repo's
+  `node_modules` repointed at a 0.2.2-rc.1 host tree, and the plugin loads and connects in a real
+  0.2.2-rc.1 profile — `mcp_servers` returned the expected server/phase/defaults payload over a
+  live context7 stdio connection, and the client half rendered in the web profile (all 76 client
+  plugin modules served 200).
+- `verify:gate`'s supported list gained the full 0.2.2 line: `0.2.1-rc.3/rc.4/rc.5`,
+  `0.2.2-alpha.2`, `0.2.2-alpha.3`, `0.2.2-rc.1`, `0.2.2`.
 ## 0.8.1 — 2026-10-18
 
 dsh **0.2.1-rc.1 / 0.2.1-rc.2** compatibility. **No source change and no peer-range change** — the

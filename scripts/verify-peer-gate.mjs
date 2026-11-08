@@ -60,7 +60,10 @@ function blocked(host, includePrerelease) {
 }
 
 /** Host lines this plugin claims to support. */
-const SUPPORTED = ['0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1']
+const SUPPORTED = [
+  '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5', '0.2.1',
+  '0.2.2-alpha.2', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2',
+]
 
 /** Host lines this plugin must refuse: below the supported floor, and the whole 0.3.0 prerelease line. */
 const REFUSED = ['0.1.7-rc.2', '0.3.0-0', '0.3.0-rc.1', '0.3.0']
