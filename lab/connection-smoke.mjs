@@ -76,3 +76,9 @@ try {
 } catch (error) { console.log('    call after dispose throws: ' + error.message); }
 await conn.dispose();
 console.log('11. dispose idempotent -> state=' + conn.state());
+
+// scripts/run-lab.mjs 的批量判据是「退出码 0 且输出含 ALL PASS」；本套件自身按退出码报告，
+// 这行是它在批量里被认作通过的唯一信号，别删。
+const failed = process.exitCode !== undefined && process.exitCode !== 0;
+console.log('');
+console.log(failed ? 'FAILED' : 'ALL PASS');
