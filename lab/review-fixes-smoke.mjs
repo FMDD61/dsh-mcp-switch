@@ -9,6 +9,7 @@
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hostToolsSource, loadHostSemver, resolveHostTree } from '../scripts/host-tree.mjs';
 
 const HOME = mkdtempSync(join(tmpdir(), 'mcp-switch-review-'));
 process.env.DSH_HOME = HOME;
@@ -73,7 +74,7 @@ console.log(String.fromCharCode(10) + '2. S6 空产出（原先模型看到一�
 // ───────────────── 3. B2：peer 范围必须同时认 rc.2 与 0.2.1-alpha ─────────────────
 console.log(String.fromCharCode(10) + '3. B2 peer 范围');
 {
-  const semver = (await import('/usr/lib/node_modules/@deepseek-ai/dsh/node_modules/semver/index.js')).default;
+  const semver = loadHostSemver();
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const ranges = Object.values(pkg.peerDependencies);
   check('三个 peer 包', ranges.length, 3);
@@ -87,7 +88,7 @@ console.log(String.fromCharCode(10) + '3. B2 peer 范围');
   // **宿主门禁用的是 includePrerelease: true**，在这个语义下 `0.3.0-rc.1` 小于 `0.3.0`，
   // 所以以上界 `<0.3.0` 结尾的范围会放行整条 0.3.0 预发布线。必须用 `<0.3.0-0`。
   // 这条断言就是钉住那个上界，别让它悄悄回退。
-  const dshSemver = (await import('/usr/lib/node_modules/@deepseek-ai/dsh/node_modules/semver/index.js')).default;
+  const dshSemver = semver;
   for (const version of ['0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha', '0.2.9']) {
     check('门禁语义（includePrerelease）认 ' + version, ranges.every((r) => dshSemver.satisfies(version, r, { includePrerelease: true })), true);
   }
@@ -110,15 +111,15 @@ console.log(String.fromCharCode(10) + '5. S8 canary —— dsh 的 tools.restric
   // 真实机制已由**用户端到端验收**过（极简模式工具表干净、PTC 模式三个工具可用）。
   // 这里钉的是它赖以成立的两条宿主事实 —— dsh 一旦改动，这个测试要**响亮地失败**，
   // 而不是等用户在极简模式里重新看到三个工具。
-  const { existsSync } = await import('node:fs');
-  const candidates = [
-    '/usr/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js',
-  ];
-  const source = candidates.find((p) => existsSync(p));
-  if (source === undefined) {
-    console.log('  skip  dsh-tools 不在预期位置（非本机布局），跳过 canary');
-  } else {
-    const text = readFileSync(source, 'utf8');
+  let hostTree;
+  try {
+    hostTree = resolveHostTree();
+  } catch (error) {
+    failures += 1;
+    console.log('  FAIL 宿主树不可用，canary 必须运行而不是跳过: ' + (error instanceof Error ? error.message : String(error)));
+  }
+  if (hostTree !== undefined) {
+    const text = readFileSync(hostToolsSource(hostTree), 'utf8');
     const collector = text.indexOf('const restrictableNames');
     const addSite = text.indexOf('restrictableNames.add(name)');
     const ownLoop = text.indexOf('if (own !== void 0) for (const [name] of own.tools.entries())');

@@ -26,6 +26,7 @@ const OFFLINE = [
   'client-static-smoke',
   'default-smoke',
   'defaults-config-smoke',
+  'hosts-smoke',
   'inherit-smoke',
   'invariant-smoke',
   'lock-smoke',

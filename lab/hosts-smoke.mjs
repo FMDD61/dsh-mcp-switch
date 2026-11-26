@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+/**
+ * Host matrix facts guard.
+ *
+ *   node lab/hosts-smoke.mjs
+ *
+ * Pins the published-version snapshot to the claim: SUPPORTED must cover every published
+ * 0.2.2 rc version, must not name unpublished versions, and must stay rc-only.
+ * This is a structural guard: it fails when the lists drift, not when a behaviour changes.
+ */
+import { PUBLISHED, PUBLISHED_AS_OF, PUBLISHED_SOURCE, REFUSED, SUPPORTED, UNPUBLISHED } from '../scripts/hosts.mjs'
+import { loadHostSemver } from '../scripts/host-tree.mjs'
+
+let failures = 0
+const check = (label, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected)
+  if (!ok) failures += 1
+  console.log((ok ? '  ok   ' : '  FAIL ') + label + (ok ? '' : ' -> got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(expected)))
+}
+
+const semver = loadHostSemver()
+
+check('PUBLISHED_AS_OF is an ISO date', /^20\d\d-\d\d-\d\d$/.test(PUBLISHED_AS_OF), true)
+check('PUBLISHED_SOURCE names the registry', PUBLISHED_SOURCE.indexOf('registry.npmjs.org') >= 0, true)
+for (const version of PUBLISHED) check('published version is semver: ' + version, semver.valid(version) !== null, true)
+for (const version of SUPPORTED) check('supported version is semver: ' + version, semver.valid(version) !== null, true)
+
+const published022rc = PUBLISHED.filter((version) => /^0\.2\.2-rc\.\d+$/.test(version))
+check('published 0.2.2 rc versions present', published022rc.length >= 5, true)
+for (const version of published022rc) check('SUPPORTED covers published ' + version, SUPPORTED.includes(version), true)
+for (const version of UNPUBLISHED) check('SUPPORTED excludes unpublished ' + version, SUPPORTED.includes(version), false)
+check('SUPPORTED has no duplicates', new Set(SUPPORTED).size, SUPPORTED.length)
+check('SUPPORTED is rc-only', SUPPORTED.every((version) => version.indexOf('-rc.') >= 0), true)
+const supported = new Set(SUPPORTED)
+check('SUPPORTED and REFUSED do not overlap', REFUSED.filter((version) => supported.has(version)), [])
+for (const version of REFUSED) check('refused version is semver: ' + version, semver.valid(version) !== null, true)
+
+console.log(failures === 0 ? 'ALL PASS' : failures + ' FAILED')
+process.exit(failures === 0 ? 0 : 1)

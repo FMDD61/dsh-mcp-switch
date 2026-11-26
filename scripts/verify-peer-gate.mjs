@@ -24,26 +24,12 @@
  * Exits 1 when any assertion fails.
  */
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PUBLISHED, SUPPORTED, UNPUBLISHED } from './hosts.mjs'
+import { loadHostSemver } from './host-tree.mjs'
 
-const require = createRequire(import.meta.url)
-
-/** semver comes from the checkout, or from the installed dsh host. */
-function loadSemver() {
-  const candidates = ['semver', '/usr/lib/node_modules/@deepseek-ai/dsh/node_modules/semver']
-  for (const candidate of candidates) {
-    try {
-      return require(candidate)
-    } catch {
-      // try the next source
-    }
-  }
-  throw new Error('semver not found: install it (npm i -D semver) or run where dsh is installed')
-}
-
-const semver = loadSemver()
+const semver = loadHostSemver()
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
@@ -59,11 +45,7 @@ function blocked(host, includePrerelease) {
   return peers.filter(([, range]) => !semver.satisfies(host, range, { includePrerelease })).length
 }
 
-/** Host lines this plugin claims to support. */
-const SUPPORTED = [
-  '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.4', '0.2.1-rc.5', '0.2.1',
-  '0.2.2-alpha.2', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2',
-]
+/** SUPPORTED comes from scripts/hosts.mjs (single source of truth). */
 
 /** Host lines this plugin must refuse: below the supported floor, and the whole 0.3.0 prerelease line. */
 const REFUSED = ['0.1.7-rc.2', '0.3.0-0', '0.3.0-rc.1', '0.3.0']
@@ -74,6 +56,18 @@ console.log('')
 
 let failures = 0
 
+console.log('host matrix facts — SUPPORTED must cover every published 0.2.2 rc version')
+for (const version of PUBLISHED.filter((entry) => /^0\.2\.2-rc\.\d+$/.test(entry))) {
+  const covered = SUPPORTED.includes(version)
+  if (!covered) failures += 1
+  console.log('  ' + version.padEnd(14) + (covered ? 'covered' : 'MISSING <-- add to SUPPORTED'))
+}
+for (const version of UNPUBLISHED) {
+  const claimed = SUPPORTED.includes(version)
+  if (claimed) failures += 1
+  console.log('  ' + version.padEnd(14) + (claimed ? 'CLAIMED <-- remove from SUPPORTED' : 'not claimed'))
+}
+console.log('')
 console.log('supported hosts — must pass BOTH matchers')
 for (const host of SUPPORTED) {
   const g = blocked(host, true)
