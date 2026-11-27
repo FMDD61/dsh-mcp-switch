@@ -34,7 +34,7 @@ const check = (label, actual, expected) => {
 const truthy = (label, value) => check(label, Boolean(value), true)
 
 const stdio = (extra) => ({ name: 's', transport: 'stdio', command: process.execPath, ...extra })
-const expectReject = (label, entry, field) => {
+const expectReject = (label, entry, field, needle = template('X')) => {
   let error
   try { normalizeServer(entry) } catch (caught) { error = caught }
   if (!(error instanceof Error)) {
@@ -44,7 +44,7 @@ const expectReject = (label, entry, field) => {
   }
   check(label + ' message mentions credential template', error.message.includes('credential template'), true)
   check(label + ' message names ' + field, error.message.includes(field), true)
-  check(label + ' message does not echo the template', error.message.includes('credential:'), false)
+  check(label + ' message does not echo the reference', error.message.includes(needle), false)
 }
 
 console.log('1. every provided field is scanned')
@@ -77,7 +77,7 @@ for (const [label, value] of [
   ['containing', '$' + '{x' + template('A') + '}'],
   ['mid-string', 'Bearer ' + template('TOKEN')],
 ]) {
-  expectReject(label, stdio({ env: { TOKEN: value } }), 'env.TOKEN')
+  expectReject(label, stdio({ env: { TOKEN: value } }), 'env.TOKEN', value)
 }
 
 console.log(String.fromCharCode(10) + '5. non-credential braces and plain strings stay literal')

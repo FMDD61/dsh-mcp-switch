@@ -6,7 +6,7 @@
 面向 web / 桌面 / 后续 TUI 的**管理界面**；四种原生预设 + 自定义预设的**适配**。
 
 **不做**：服务器配置的图形化增删改（可由 `dsh-mcp-connector` / `dsh-plugin-tool-management` 承担，本插件只读）；
-任何依赖 provider 特性的能力（`defer_loading` 等）；credential 模板解析（出现官方前缀即在挂载时拒绝该条目，见 `lib/connection.js`）；MCP 进程的生命周期管理（本阶段，见 §2.5）。
+任何依赖 provider 特性的能力（`defer_loading` 等）；credential 模板解析（出现官方前缀（例如 ${credential:NAME}）即在挂载时拒绝该条目，见 `lib/connection.js`）；MCP 进程的生命周期管理（本阶段，见 §2.5）。
 
 **关于连接（2026-10-05 变更）**：早期设计写的是"MCP 连接与协议交官方 `@deepseek-ai/dsh-mcp-client`"。
 **该决定已推翻。** 现在是**零 fork 的薄连接层**（`lib/connection.js`）：

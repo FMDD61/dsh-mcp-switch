@@ -113,7 +113,7 @@ dsh 按**agent 预设**组合一个会话的工具。注册在 profile（全局�
 - **一台服务器失败不会拖垮任何东西。** 失败服务器的开关被锁定，旁边出现**重试**按钮 —— 那就是远程 MCP 网络恢复后的回路。
 - **`connecting` 不锁开关。** 服务器还没起来时也可以先预设意图。
 - **MCP 的 `isError` 抛成工具错误**，服务器原文逐字透传，模型据此纠正所需的全部信息都在。
-- **不展开 credential 模板。** config.servers 不是模板面：任何已提供字段出现官方 credential 模板前缀，该服务器在挂载时被拒绝，插件其余部分照常运行。请把具体值写进该条目的 env/headers，或改用从凭据存储解析的插件。名字含 KEY/PASSWORD/SECRET/TOKEN 的继承环境变量会被过滤；显式 env 条目仍然生效。
+- **不展开 credential 模板。** config.servers 不是模板面：任何已提供字段出现官方 credential 模板前缀（例如 ${credential:NAME}），该服务器在挂载时被拒绝，插件其余部分照常运行。请把具体值写进该条目的 env/headers，或改用从凭据存储解析的插件。名字含 KEY/PASSWORD/SECRET/TOKEN 的继承环境变量会被过滤；显式 env 条目仍然生效。
 - **任何一台 MCP 连不上，都不会妨碍 dsh 启动。**
 
 ## 界面

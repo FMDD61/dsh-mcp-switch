@@ -114,7 +114,7 @@ Set `config.excludePresets` to change which presets are excluded (`[]` excludes 
 - **A server that fails does not break anything.** Its switch is locked and a **Retry** button appears next to it — the way back for a remote MCP server whose network dropped.
 - **`connecting` does not lock the switch.** You can set intent before a server is up.
 - **MCP `isError` is raised as a tool error**, with the server's text passed through verbatim, so the model gets exactly what it needs to correct itself.
-- **Credential templates are not expanded.** config.servers is not a template surface: any provided field containing the official credential-template prefix rejects that server at mount, and the rest of the plugin keeps running. Put the concrete value in that entry's env/headers, or use a plugin that resolves credentials from a store. Inherited environment variables whose names match KEY/PASSWORD/SECRET/TOKEN are filtered; explicit env entries still apply.
+- **Credential templates are not expanded.** config.servers is not a template surface: any provided field containing the official credential-template prefix (for example, ${credential:NAME}) rejects that server at mount, and the rest of the plugin keeps running. Put the concrete value in that entry's env/headers, or use a plugin that resolves credentials from a store. Inherited environment variables whose names match KEY/PASSWORD/SECRET/TOKEN are filtered; explicit env entries still apply.
 - **A failing MCP server never prevents dsh from starting.**
 
 ## User interface
