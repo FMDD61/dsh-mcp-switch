@@ -32,6 +32,11 @@ for (const version of UNPUBLISHED) check('SUPPORTED excludes unpublished ' + ver
 check('SUPPORTED has no duplicates', new Set(SUPPORTED).size, SUPPORTED.length)
 check('SUPPORTED is rc-only', SUPPORTED.every((version) => version.indexOf('-rc.') >= 0), true)
 const supported = new Set(SUPPORTED)
+const missingPublishedRc = (list) => published022rc.filter((version) => !list.includes(version))
+check('self-check: dropping rc.5 is detected', missingPublishedRc(SUPPORTED.filter((version) => version !== '0.2.2-rc.5')), ['0.2.2-rc.5'])
+check('SUPPORTED covers every published 0.2.2 rc', missingPublishedRc(SUPPORTED), [])
+check('SUPPORTED entries are published', SUPPORTED.filter((version) => !PUBLISHED.includes(version)), [])
+check('every published 0.2.x host is classified', PUBLISHED.filter((version) => !SUPPORTED.includes(version) && !REFUSED.includes(version)), [])
 check('SUPPORTED and REFUSED do not overlap', REFUSED.filter((version) => supported.has(version)), [])
 for (const version of REFUSED) check('refused version is semver: ' + version, semver.valid(version) !== null, true)
 
