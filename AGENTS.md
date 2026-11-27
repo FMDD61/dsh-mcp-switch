@@ -124,6 +124,8 @@ tools per agent scope. Configure which presets are excluded via `config.excludeP
 missing in minimal mode", that is the designed behaviour. Confirm `excludePresets` does not list the
 preset they actually care about.
 
+**mcpManager overlap is a warning, not a merge.** If `mcpManager` lists a server with the same name as `config.servers`, the plugin warns once; it keeps its own connections and the tools output is unchanged.
+
 **Enabling it globally is the intended configuration.** `disabled: false` at profile level is correct.
 
 ## Uninstall

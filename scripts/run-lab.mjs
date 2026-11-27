@@ -31,6 +31,7 @@ const OFFLINE = [
   'inherit-smoke',
   'invariant-smoke',
   'lock-smoke',
+  'manager-overlap-smoke',
   'preset-scope-smoke',
   'readiness-wait-smoke',
   'rename-smoke',
