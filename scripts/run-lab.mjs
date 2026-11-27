@@ -24,6 +24,7 @@ const OFFLINE = [
   'catalog-smoke',
   'channel-smoke',
   'client-static-smoke',
+  'credential-template-smoke',
   'default-smoke',
   'defaults-config-smoke',
   'hosts-smoke',

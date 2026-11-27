@@ -66,6 +66,7 @@ Rules that are easy to get wrong:
 - An id-targeted patch **replaces the whole entry**, so `name` and `disabled` must be restated.
 - One entry per plugin id. If a `dsh-mcp-switch` entry already exists, edit it instead of appending a second one.
 - `config.servers` is this plugin's own list. It is **independent** of any ```deepseek-ai/dsh-mcp-client` rows in the same file; both may exist and both will run.
+- `config.servers` is **not a template surface**. Any provided field containing the official credential-template prefix rejects that server at mount; put the concrete value in that entry's `env`/`headers`, or use a plugin that resolves credentials from a store. Inherited environment variables whose names match `KEY`/`PASSWORD`/`SECRET`/`TOKEN` are filtered; explicit `env` entries still apply.
 
 ## 3. Verify it mounted
 
