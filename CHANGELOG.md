@@ -3,6 +3,25 @@
 Versions before 0.5.0 were development iterations without a published changelog; the measurements and
 the reasoning behind them are in [`docs/measurements.md`](docs/measurements.md).
 
+## 0.9.0 — unreleased
+
+Two breaking changes: the supported host window is now rc-only, and the three tools are renamed.
+Historical entries below keep the tool names of their time.
+
+- **Host range is now strict rc windows.** The peer range is
+  `>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0`. The floor moves
+  from 0.2.0-rc.1 to 0.2.0-rc.2 (the oldest line this package has claimed and tested).
+- **Alpha lines are no longer accepted**, including `0.2.1-alpha.5` and
+  `0.2.2-alpha.2/alpha.3` that 0.8.1/0.8.2 had verified. **`0.2.3` and later are refused**
+  (alpha, rc, and stable) until that line is adapted and verified; reopening uses
+  `>=0.2.3-rc.1`, which excludes the alpha line by construction.
+- **`dsh plugin allow-version` exemptions are not supported.** They would mount an untested
+  combination (the 0.2.3 alpha line also changed the connection admission contract).
+- **Tool rename.** `mcp_servers` → `mcp_switch_servers`, `mcp_detail` → `mcp_switch_detail`,
+  `mcp_call` → `mcp_switch_call`. The old names are not aliased: `dsh-mcp` registers a global
+  `mcp_servers` and dsh rejects duplicate global tool names. This plugin uses global tool names and
+  does not coexist with any plugin that registers the same names.
+
 ## 0.8.2 — 2026-11-08
 
 dsh **0.2.2-alpha.2 / alpha.3 / 0.2.2-rc.1** compatibility. **No source change** — the three seams

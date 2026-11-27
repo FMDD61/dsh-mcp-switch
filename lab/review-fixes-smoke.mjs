@@ -71,29 +71,30 @@ console.log(String.fromCharCode(10) + '2. S6 空产出（原先模型看到一�
   check('正常文本原样', text, [{ type: 'text', text: 'hello' }]);
 }
 
-// ───────────────── 3. B2：peer 范围必须同时认 rc.2 与 0.2.1-alpha ─────────────────
+// ───────────────── 3. B2：peer 范围只认 rc 线（逐版本窗口）─────────────────
 console.log(String.fromCharCode(10) + '3. B2 peer 范围');
 {
   const semver = loadHostSemver();
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const ranges = Object.values(pkg.peerDependencies);
   check('三个 peer 包', ranges.length, 3);
-  for (const version of ['0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha', '0.2.1']) {
+  const accepted = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5'];
+  const refused = ['0.2.0-rc.1', '0.2.1-alpha.5', '0.2.2-alpha.2', '0.2.3-alpha.1', '0.2.3', '0.2.9', '0.3.0-rc.1'];
+  for (const version of accepted) {
     check('范围认 ' + version, ranges.every((r) => semver.satisfies(version, r)), true);
   }
-  for (const version of ['0.3.0-0', '0.3.0-rc.1', '0.3.0']) {
+  for (const version of refused) {
     check('范围排除 ' + version, ranges.every((r) => !semver.satisfies(version, r)), true);
   }
 
-  // **宿主门禁用的是 includePrerelease: true**，在这个语义下 `0.3.0-rc.1` 小于 `0.3.0`，
-  // 所以以上界 `<0.3.0` 结尾的范围会放行整条 0.3.0 预发布线。必须用 `<0.3.0-0`。
-  // 这条断言就是钉住那个上界，别让它悄悄回退。
-  const dshSemver = semver;
-  for (const version of ['0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha', '0.2.9']) {
-    check('门禁语义（includePrerelease）认 ' + version, ranges.every((r) => dshSemver.satisfies(version, r, { includePrerelease: true })), true);
+  // **宿主门禁用的是 includePrerelease: true**，在该语义下 `0.2.3-rc.1` 小于 `0.2.3`、
+  // 但大于 `0.2.3-0`，所以只有 `<0.2.3-0` 才真能排除下一条线；alpha 线同理，
+  // 各窗口的地板写成 `-rc.N` 而不是 `-0`，才能排除同线的 alpha。
+  for (const version of accepted) {
+    check('门禁语义认 ' + version, ranges.every((r) => semver.satisfies(version, r, { includePrerelease: true })), true);
   }
-  for (const version of ['0.3.0-0', '0.3.0-rc.1']) {
-    check('门禁语义排除 ' + version, ranges.every((r) => !dshSemver.satisfies(version, r, { includePrerelease: true })), true);
+  for (const version of refused) {
+    check('门禁语义排除 ' + version, ranges.every((r) => !semver.satisfies(version, r, { includePrerelease: true })), true);
   }
 }
 

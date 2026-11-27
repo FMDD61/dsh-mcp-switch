@@ -6,8 +6,8 @@ Written to be followed mechanically. If a step fails, stop and report — do not
 ## 0. Preconditions
 
 ```sh
-dsh --version      # expect 0.2.1-rc.2; 0.2.0-rc.2, 0.2.1-alpha.5 and 0.2.1-rc.1 are also covered
-node --version     # expect >= 20 (22 recommended)
+dsh --version      # expect one of: 0.2.0-rc.2, 0.2.1-rc.1..rc.5, 0.2.2-rc.1..rc.5; alpha and 0.2.3+ are refused
+node --version     # expect >= 20; use Node 24 for the 0.2.2 line
 ```
 
 Then find the target profile. Profiles live at `<DSH_HOME>/profiles/<name>/` (usually `~/.dsh/profiles/`).

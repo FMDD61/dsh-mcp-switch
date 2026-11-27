@@ -9,13 +9,15 @@
  * `semver.satisfies` — no flag. The two disagree on prereleases, and every dsh release so far is a
  * prerelease, so a range can look correct to the host and read as "compatible with nothing" to npm.
  *
- * That disagreement is exactly why the peer ranges here carry a second clause
- * (`|| >=0.2.1-0 <0.3.0-0`): a plain matcher only admits a prerelease version when some comparator
- * shares its `major.minor.patch` tuple, and `>=0.2.1-0` supplies that tuple for the 0.2.1 line.
+ * The ranges are per-line rc windows:
+ *   >=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0
+ * A plain matcher admits a prerelease version only when some comparator shares its
+ * `major.minor.patch` tuple; each window supplies its own rc floor, so npm/pnpm see the same set
+ * as the host gate. Alpha lines, the unadapted 0.2.3+ line, and the 0.3.0 line stay out.
  *
  * This script asserts both views, in both directions, so neither can regress unnoticed:
- *   - supported hosts pass BOTH matchers;
- *   - the hosts below the supported line, and the whole 0.3.0 prerelease line, fail BOTH.
+ *   - supported rc hosts pass BOTH matchers;
+ *   - 0.2.0-rc.1, every published alpha, 0.2.3+, and the 0.3.0 line fail BOTH.
  *
  * Usage:
  *   node scripts/verify-peer-gate.mjs            # the known host lines
@@ -26,7 +28,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PUBLISHED, SUPPORTED, UNPUBLISHED } from './hosts.mjs'
+import { PUBLISHED, REFUSED, SUPPORTED, UNPUBLISHED } from './hosts.mjs'
 import { loadHostSemver } from './host-tree.mjs'
 
 const semver = loadHostSemver()
@@ -47,8 +49,7 @@ function blocked(host, includePrerelease) {
 
 /** SUPPORTED comes from scripts/hosts.mjs (single source of truth). */
 
-/** Host lines this plugin must refuse: below the supported floor, and the whole 0.3.0 prerelease line. */
-const REFUSED = ['0.1.7-rc.2', '0.3.0-0', '0.3.0-rc.1', '0.3.0']
+/** REFUSED comes from scripts/hosts.mjs (single source of truth). */
 
 console.log(manifest.name + '@' + manifest.version + ' — ' + peers.length + ' gated peers')
 for (const [name, range] of peers) console.log('    ' + name + '  ' + range)

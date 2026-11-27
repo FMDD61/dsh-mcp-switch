@@ -122,22 +122,25 @@ The UI (settings section and the session-header dropdown) is **bilingual: Englis
 
 ## Compatibility
 
-Built and verified against **dsh 0.2.1-rc.2** (Node 22); `0.2.0-rc.2`, `0.2.1-alpha.5` and
-`0.2.1-rc.1` are also covered. The peer ranges cover the 0.2.x host line and **refuse** both the
-0.1.x line and the `0.3.0` prerelease line. `npm run verify:gate` recomputes everything below
-against every known host line.
+Built and verified against **dsh 0.2.2-rc.1** (Node 24; see the 0.8.2 entry in
+`CHANGELOG.md`). Supported host lines are the rc windows only: **0.2.0-rc.2**,
+**0.2.1-rc.1–rc.5**, **0.2.2-rc.1–rc.5**. Alpha lines, `0.2.3` and later (including that line's
+rc/stable releases until adapted), and the `0.3.0` line are refused. `npm run verify:gate`
+recomputes the matrix against every known host line.
 
 Two details worth knowing if you write your own ranges:
 
 - **The upper bound.** dsh evaluates peers with
-  `semver.satisfies(host, range, { includePrerelease: true })`, and under that flag `0.3.0-rc.1` is
-  *less than* `0.3.0` — so an upper bound written `<0.3.0` quietly admits a dsh that was never
-  tested. The bound here is `<0.3.0-0`, the one that actually excludes it.
+  `semver.satisfies(host, range, { includePrerelease: true })`. Under that flag `0.2.3-rc.1` is
+  *less than* `0.2.3` but *greater than* `0.2.3-0`, so only `<0.2.x-0` really excludes the next
+  line. Each window here ends at `<0.2.x-0`.
 - **The lower bound.** A *plain* `semver.satisfies` — no flag, which is what npm and pnpm apply to
   peer ranges — admits a prerelease version only when some comparator shares its
-  `major.minor.patch` tuple. Every dsh release so far is a prerelease, so the plain reading of
-  `>=0.2.0-rc.1 <0.3.0-0` stops at `0.2.0-rc.x` and never reaches `0.2.1-rc.x`. That is what the
-  second clause `|| >=0.2.1-0 <0.3.0-0` is for.
+  `major.minor.patch` tuple. Every dsh release so far is a prerelease, so each window carries its
+  own rc floor: `>=0.2.0-rc.2`, `>=0.2.1-rc.1`, `>=0.2.2-rc.1`.
+
+`dsh plugin allow-version` exemptions are not supported: they would mount an untested combination
+(the 0.2.3 alpha line also changed the connection admission contract).
 
 ## Documentation
 

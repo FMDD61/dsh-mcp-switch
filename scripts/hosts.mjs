@@ -4,10 +4,8 @@
  * PUBLISHED is a 0.2.x window snapshot of registry.npmjs.org (0.0.x/0.1.x are out of scope).
  * Update the date and the list together.
  * SUPPORTED is the policy: rc lines only (never alpha), every entry must pass both
- * semver matchers against the peer ranges. REFUSED is the target classification.
- * verify:gate switches to REFUSED together with the strict-rc range (T2); until then it keeps
- * its legacy refused list, so REFUSED here is data, not yet enforced.
- * lab/hosts-smoke.mjs guards the facts and the classification.
+ * semver matchers against the peer ranges. REFUSED is the classification the gate must reject;
+ * verify:gate and lab/hosts-smoke.mjs read these lists.
  *
  * As of 2026-11-26 the npm registry published no stable 0.2.0/0.2.1/0.2.2/0.2.3; they are
  * listed under UNPUBLISHED so a stale claim cannot creep back in.
