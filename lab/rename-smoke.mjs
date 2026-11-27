@@ -11,7 +11,7 @@
  *  2. Semantics: a fake context mounts the plugin and the registered tool names are exactly
  *     the three new names.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -47,6 +47,10 @@ const FILES = [
   'lab/retry-smoke.mjs',
   'lab/review-fixes-smoke.mjs',
   'lab/state-smoke.mjs',
+  'lab/calibrate-bytes.mjs',
+  'lab/fake-mcp-server.mjs',
+  'lab/lock-child.mjs',
+  'lab/preset-patch.yml',
   'lab/store-smoke.mjs',
   'README.md',
   'README_zh.md',
@@ -64,7 +68,12 @@ const check = (label, actual, expected) => {
 
 let oldTotal = 0
 for (const file of FILES) {
-  const text = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+  const url = new URL('../' + file, import.meta.url)
+  if (file === 'docs/testing.md' && !existsSync(url)) {
+    console.log('  skip  docs/testing.md（gitignored；本 checkout 不存在，存在时检查）')
+    continue
+  }
+  const text = readFileSync(url, 'utf8')
   const hits = OLD.filter((name) => text.includes(name))
   oldTotal += hits.length
   check('no old tool name in ' + file + (hits.length > 0 ? ' (' + hits.join(', ') + ')' : ''), hits, [])
