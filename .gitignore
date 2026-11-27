@@ -13,6 +13,10 @@ docs/open-questions.md
 docs/testing.md
 docs/compatibility.md
 
+# 交接与实验台证据（内部，不随包/不发布）
+HANDOFF.md
+docs/lab-evidence/
+
 # 编辑器 / 系统
 .DS_Store
 *.log
