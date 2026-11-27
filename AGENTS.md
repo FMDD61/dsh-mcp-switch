@@ -83,7 +83,7 @@ If dsh has a web UI, the plugin adds a section named **"MCP server defaults"** u
 
 ## 4. What "working" looks like
 
-- The three tools `mcp_servers`, `mcp_detail`, `mcp_call` are in the model's tool table.
+- The three tools `mcp_switch_servers`, `mcp_switch_detail`, `mcp_switch_call` are in the model's tool table.
 - In a **minimal** preset session they are **absent**. That is correct, not a bug — see below.
 
 ## 5. Headless and CI (no web UI)
@@ -104,7 +104,7 @@ profile patch instead:
 For one run only, keep the profile clean and use the launcher's own overlay:
 `dsh --profile headless --patch ./once.yml "run the tests"`.
 
-Check `mcp_servers` for `defaultsSource` (`config` / `store` / `none`) before concluding that a
+Check `mcp_switch_servers` for `defaultsSource` (`config` / `store` / `none`) before concluding that a
 server is "not configured"; when a default file is also present the plugin says so at mount.
 `config.readyWaitMs` (default 30000, `0` disables) waits out a server that is still `connecting`
 on the first call, which is the normal case in a one-shot run.

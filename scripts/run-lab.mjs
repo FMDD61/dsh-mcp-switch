@@ -32,6 +32,7 @@ const OFFLINE = [
   'lock-smoke',
   'preset-scope-smoke',
   'readiness-wait-smoke',
+  'rename-smoke',
   'retry-smoke',
   'review-fixes-smoke',
   'store-smoke',

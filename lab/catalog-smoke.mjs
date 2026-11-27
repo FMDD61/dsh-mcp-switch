@@ -59,9 +59,9 @@ const declarations = () => [...registered.values()]
   .sort((a, b) => (a.name < b.name ? -1 : 1));
 
 const before = declarations();
-const serversTool = registered.get('mcp_servers');
-const detailTool = registered.get('mcp_detail');
-const callTool = registered.get('mcp_call');
+const serversTool = registered.get('mcp_switch_servers');
+const detailTool = registered.get('mcp_switch_detail');
+const callTool = registered.get('mcp_switch_call');
 const exec = { agent: { session: { header: { id: 'S1' } } }, signal: new AbortController().signal };
 
 const listed = async () => (await serversTool.execute({}, exec)).servers[0];

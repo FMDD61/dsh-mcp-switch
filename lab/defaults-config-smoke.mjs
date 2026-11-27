@@ -5,7 +5,7 @@
  *
  * 存在的理由：headless / CI 这类形态**没有设置页**，而「哪些服务器接入会话」的唯一来源就是
  * 新会话默认。没有这一项，那些形态里没有任何办法声明该意图（2026-10-08 实测：headless 里
- * mcp_call 只能回「not enabled in this session」）。
+ * mcp_switch_call 只能回「not enabled in this session」）。
  *
  * 语义边界（每条都有断言）：
  *   - 声明写了就以它为准，**默认文件被忽略**，并在挂载时告警一次
@@ -118,11 +118,11 @@ writeStoreDefaults(['half']);
   await host.dispose();
 }
 
-console.log('2. mcp_servers 暴露来源');
+console.log('2. mcp_switch_servers 暴露来源');
 {
   const host = makeHost();
   apply(host.ctx, { servers: SERVERS, defaults: ['fake'] });
-  const inventory = await host.registered.get('mcp_servers').execute({}, execFor('s2'));
+  const inventory = await host.registered.get('mcp_switch_servers').execute({}, execFor('s2'));
   check('defaults', inventory.defaults, ['fake']);
   check('defaultsSource', inventory.defaultsSource, 'config');
   check('defaultsOverridden（文件在，但说了不算）', inventory.defaultsOverridden, true);
@@ -156,7 +156,7 @@ console.log('5. 非法声明：warn 后按没声明处理');
 {
   const host = makeHost();
   apply(host.ctx, { servers: SERVERS, defaults: 'fake' });
-  const inventory = await host.registered.get('mcp_servers').execute({}, execFor('s5'));
+  const inventory = await host.registered.get('mcp_switch_servers').execute({}, execFor('s5'));
   check('不是数组 -> 来源 none', inventory.defaultsSource, 'none');
   check('默认退化为空', inventory.defaults, []);
   truthy('告警可读', host.warnings.some((m) => m.includes('config.defaults must be an array of server names')));
@@ -165,7 +165,7 @@ console.log('5. 非法声明：warn 后按没声明处理');
 {
   const host = makeHost();
   apply(host.ctx, { servers: SERVERS, defaults: ['fake', 'fake', 42, ''] });
-  const inventory = await host.registered.get('mcp_servers').execute({}, execFor('s5b'));
+  const inventory = await host.registered.get('mcp_switch_servers').execute({}, execFor('s5b'));
   check('坏项丢掉、好项留下并去重', inventory.defaults, ['fake']);
   truthy('坏项告警', host.warnings.some((m) => m.includes('must be non-empty strings')));
   await host.dispose();
@@ -175,7 +175,7 @@ console.log('6. 点名未配置的服务器：不拒绝，但吭声');
 {
   const host = makeHost();
   apply(host.ctx, { servers: SERVERS, defaults: ['ghost'] });
-  const inventory = await host.registered.get('mcp_servers').execute({}, execFor('s6'));
+  const inventory = await host.registered.get('mcp_switch_servers').execute({}, execFor('s6'));
   check('仍然如实上报', inventory.defaults, ['ghost']);
   check('来源仍是 config', inventory.defaultsSource, 'config');
   truthy('告警点名了这台', host.warnings.some((m) => m.includes('"ghost"') && m.includes('not a configured server')));

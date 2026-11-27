@@ -4,7 +4,7 @@
  *   node lab/readiness-wait-smoke.mjs
  *
  * 背景（2026-10-08 headless 实测）：一次性 run 里模型第一次调用常常早于 MCP 子进程就绪，
- * 于是 mcp_detail 拿到空目录回 NO_TOOLS_KNOWN、mcp_call 回「稍后再试」—— 而 headless 没有
+ * 于是 mcp_switch_detail 拿到空目录回 NO_TOOLS_KNOWN、mcp_switch_call 回「稍后再试」—— 而 headless 没有
  * 第二次机会（实测：一次 run 里模型三个工具一次调完，全撞在 connecting 上）。
  *
  * 这里验的是**边界**，不是「能等到」：
@@ -12,8 +12,8 @@
  *   2. readyWaitMs: 0 → 回到旧行为（立刻作答，不等）
  *   3. 超时 → 立刻返回，并且**明说还在连**，不假装「没有工具」
  *   4. 等待期间失败 / signal 已中止 → 立刻返回，不白等到超时
- *   5. mcp_call 走同一条等待；但**未启用时不等待**（那是另一个轴上的答案）
- *   6. mcp_servers 不等待 —— 它是盘点工具，本来就该立刻回答
+ *   5. mcp_switch_call 走同一条等待；但**未启用时不等待**（那是另一个轴上的答案）
+ *   6. mcp_switch_servers 不等待 —— 它是盘点工具，本来就该立刻回答
  */
 
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -109,7 +109,7 @@ console.log('1. 等待中变 ready：正常作答');
   const host = makeHost();
   apply(host.ctx, { readyWaitMs: 10_000, servers: [slowServer(1500)] });
   const started = Date.now();
-  const detail = await host.registered.get('mcp_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s1'));
+  const detail = await host.registered.get('mcp_switch_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s1'));
   const elapsed = Date.now() - started;
   check('等到了目录（found:true）', detail.found, true);
   truthy('报告了等待时长', typeof detail.waitedMs === 'number' && detail.waitedMs >= 1000);
@@ -123,7 +123,7 @@ console.log('2. readyWaitMs: 0 回到旧行为');
   const host = makeHost();
   apply(host.ctx, { readyWaitMs: 0, servers: [slowServer(1500)] });
   const started = Date.now();
-  const detail = await host.registered.get('mcp_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s2'));
+  const detail = await host.registered.get('mcp_switch_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s2'));
   const elapsed = Date.now() - started;
   check('不等待：NO_TOOLS_KNOWN', detail.reason, 'NO_TOOLS_KNOWN');
   check('不等待：相位仍是 connecting', detail.phase, 'connecting');
@@ -138,7 +138,7 @@ console.log('3. 超时：明说还在连，不假装没有工具');
   const host = makeHost();
   apply(host.ctx, { readyWaitMs: 200, servers: [slowServer(3000)] });
   const started = Date.now();
-  const detail = await host.registered.get('mcp_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s3'));
+  const detail = await host.registered.get('mcp_switch_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s3'));
   const elapsed = Date.now() - started;
   check('超时后仍报 connecting', detail.phase, 'connecting');
   check('原因仍是 NO_TOOLS_KNOWN', detail.reason, 'NO_TOOLS_KNOWN');
@@ -157,7 +157,7 @@ console.log('4. 不白等：失败与中止');
     servers: [{ name: 'dead', transport: 'stdio', command: '/nonexistent-dsh-mcp-switch-binary' }],
   });
   const started = Date.now();
-  const detail = await host.registered.get('mcp_detail').execute({ server: 'dead', tool: 'x' }, execFor('s4'));
+  const detail = await host.registered.get('mcp_switch_detail').execute({ server: 'dead', tool: 'x' }, execFor('s4'));
   check('失败相位如实上报', detail.phase, 'failed');
   truthy('带上了失败原因', typeof detail.error === 'string' && detail.error !== '');
   truthy('没有等满超时', Date.now() - started < 5000);
@@ -169,19 +169,19 @@ console.log('4. 不白等：失败与中止');
   const controller = new AbortController();
   controller.abort();
   const started = Date.now();
-  const detail = await host.registered.get('mcp_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s5', controller.signal));
+  const detail = await host.registered.get('mcp_switch_detail').execute({ server: 'slow', tool: 'echo' }, execFor('s5', controller.signal));
   check('已中止：如实标记 aborted', detail.aborted, true);
   truthy('中止立刻生效', Date.now() - started < 600);
   await host.dispose();
 }
 
-// ───────────────── 5. mcp_call：同一条等待，但未启用不等 ─────────────────
-console.log('5. mcp_call 走同一条等待');
+// ───────────────── 5. mcp_switch_call：同一条等待，但未启用不等 ─────────────────
+console.log('5. mcp_switch_call 走同一条等待');
 {
   const host = makeHost();
   apply(host.ctx, { readyWaitMs: 10_000, servers: [slowServer(1200)] });
   await call(host, 'toggle', { sessionId: 'c1', server: 'slow', enabled: true });
-  const result = await host.registered.get('mcp_call').execute(
+  const result = await host.registered.get('mcp_switch_call').execute(
     { server: 'slow', tool: 'echo', arguments: { text: 'hi' } },
     execFor('c1'),
   );
@@ -194,20 +194,20 @@ console.log('5. mcp_call 走同一条等待');
   const started = Date.now();
   let message = '';
   try {
-    await host.registered.get('mcp_call').execute({ server: 'slow', tool: 'echo' }, execFor('c2'));
+    await host.registered.get('mcp_switch_call').execute({ server: 'slow', tool: 'echo' }, execFor('c2'));
   } catch (error) { message = String(error.message); }
   truthy('未启用时立刻拒绝', message.includes('not enabled in this session'));
   truthy('未启用时不等待', Date.now() - started < 600);
   await host.dispose();
 }
 
-// ───────────────── 6. mcp_servers 不等待 ─────────────────
-console.log('6. mcp_servers 是盘点工具，不等待');
+// ───────────────── 6. mcp_switch_servers 不等待 ─────────────────
+console.log('6. mcp_switch_servers 是盘点工具，不等待');
 {
   const host = makeHost();
   apply(host.ctx, { readyWaitMs: 10_000, servers: [slowServer(3000)] });
   const started = Date.now();
-  const inventory = await host.registered.get('mcp_servers').execute({}, execFor('s6'));
+  const inventory = await host.registered.get('mcp_switch_servers').execute({}, execFor('s6'));
   truthy('立刻返回', Date.now() - started < 600);
   check('相位如实为 connecting', inventory.servers[0].phase, 'connecting');
   await host.dispose();

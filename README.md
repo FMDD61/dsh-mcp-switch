@@ -14,19 +14,19 @@ It replaces "register every MCP tool" with **three constant tools** that fetch w
 
 | Tool | Bytes | Purpose |
 |---|---:|---|
-| `mcp_servers` | 543 | Which servers exist, their connection phase, and whether this session has them switched on |
-| `mcp_detail` | 448 | One server's tool names, or one tool's full argument schema |
-| `mcp_call` | 646 | Call a remote tool |
-| **total** | **1,637** | |
+| `mcp_switch_servers` | 557 | Which servers exist, their connection phase, and whether this session has them switched on |
+| `mcp_switch_detail` | 462 | One server's tool names, or one tool's full argument schema |
+| `mcp_switch_call` | 681 | Call a remote tool |
+| **total** | **1,700** | |
 
 | | Tool-table bytes |
 |---|---|
 | dsh native | **grows with every tool you add** — measured at roughly **0.8–2.3 KB per tool**; the server's description length dominates, so the spread is wide |
-| **this plugin** | **1,637, constant** — the same whether you configure one MCP server or twenty |
+| **this plugin** | **1,700, constant** — the same whether you configure one MCP server or twenty |
 
 The three declarations contain **no server names**, so the tool table does not change when you add or remove an MCP server. That buys two things: the cost stays flat, and the provider's prompt-prefix cache is never invalidated.
 
-For scale: one measured setup — two servers, 32 tools — came to **29 KB**, roughly **5,800 tokens on every request**. That figure is specific to those two servers; the plugin's 1,637 B is specific to nothing.
+For scale: one measured setup — two servers, 32 tools — came to **29 KB**, roughly **5,800 tokens on every request**. That figure is specific to those two servers; the plugin's 1,700 B is specific to nothing.
 
 The trade is that argument schemas are fetched on demand instead of being pre-loaded.
 
@@ -92,13 +92,13 @@ new-session default is the web settings page. Declare it in the profile patch in
 ```
 
 - `config.defaults` **wins over** the default file the settings page writes. When both exist the
-  plugin warns once at mount, and `mcp_servers` reports `defaultsSource` (`config` / `store` /
+  plugin warns once at mount, and `mcp_switch_servers` reports `defaultsSource` (`config` / `store` /
   `none`) plus `defaultsOverridden`, so a model can tell where the default came from.
 - For a **single run** there is nothing new to learn: `dsh --profile headless --patch ./once.yml "task"`.
-- `config.readyWaitMs` (default 30 s, `0` disables) makes `mcp_call` and `mcp_detail` wait out a
+- `config.readyWaitMs` (default 30 s, `0` disables) makes `mcp_switch_call` and `mcp_switch_detail` wait out a
   server that is still `connecting` instead of answering "no tools known" — a one-shot run has no
   second chance. The wait is cancelled by the tool's signal, returns the moment the server settles,
-  never applies to a server the session has not enabled, and never applies to `mcp_servers`.
+  never applies to a server the session has not enabled, and never applies to `mcp_switch_servers`.
 ## Preset visibility
 
 dsh composes a session's tools from its **agent preset**. Tools registered at the profile (global) level are inherited by *every* preset, including `minimal` — so a globally mounted plugin would leak its tools into minimal sessions.
