@@ -4,10 +4,11 @@
  *
  *   node lab/credential-template-smoke.mjs
  *
- * config.servers is not an expansion surface. Any provided field that contains the
- * official credential-template prefix must reject that one entry at mount time; the rest
- * of the plugin keeps working. Dollar-brace variables that are not the credential prefix
- * stay literal.
+ * config.servers is not an expansion surface. Any transport field (command, args[i], env
+ * values, cwd, url, header values) that contains the official credential-template prefix
+ * must reject that one entry at mount time; the rest of the plugin keeps working. The note
+ * and the env/header keys are not credential surfaces and stay literal. Dollar-brace
+ * variables that are not the credential prefix stay literal.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -47,7 +48,7 @@ const expectReject = (label, entry, field, needle = template('X')) => {
   check(label + ' message does not echo the reference', error.message.includes(needle), false)
 }
 
-console.log('1. every provided field is scanned')
+console.log('1. every transport field is scanned')
 expectReject('command', stdio({ command: template('X') }), 'command')
 expectReject('args element', stdio({ args: ['node', template('X')] }), 'args[1]')
 expectReject('env value', stdio({ env: { API_TOKEN: template('X') } }), 'env.API_TOKEN')
