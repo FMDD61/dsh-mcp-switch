@@ -112,7 +112,7 @@ console.log(String.fromCharCode(10) + '6. apply keeps the bad row red and the go
       { name: 'good', transport: 'stdio', command: process.execPath, args: [SERVER] },
     ],
   })
-  const serversTool = registered.get('mcp_switch_servers')
+  const serversTool = registered.get('mcp_servers')
   truthy('three tools registered', serversTool !== undefined && registered.size === 3)
   const exec = { agent: { session: { header: { id: 'credential-S1' } } }, signal: new AbortController().signal }
   const listed = async () => (await serversTool.execute({ includeTools: true }, exec)).servers

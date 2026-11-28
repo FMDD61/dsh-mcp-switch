@@ -111,7 +111,7 @@ console.log('\n2. 通过 apply 的集成（模拟 dsh 重启）');
   const exec = (id) => ({ agent: { session: { header: { id } } }, signal: new AbortController().signal });
 
   const ready = async (registered) => {
-    const tool = registered.get('mcp_switch_servers');
+    const tool = registered.get('mcp_servers');
     for (let i = 0; i < 40; i += 1) {
       const listed = await tool.execute({}, exec('S1'));
       if (listed.servers[0]?.available === true) return;
@@ -171,7 +171,7 @@ console.log('\n2. 通过 apply 的集成（模拟 dsh 重启）');
   check('重启后恢复 S1 的开关', await api2.switches.serversFor('S1'), ['fake']);
   check('新会话 S2 仍是全关', await api2.switches.serversFor('S2'), []);
 
-  const call = b.registered.get('mcp_switch_call');
+  const call = b.registered.get('mcp_call');
   const result = await call.execute({ server: 'fake', tool: 'echo', arguments: { text: 'after restart' } }, exec('S1'));
   check('恢复后可直接调用，无需重新开启', result.content, [{ type: 'text', text: 'echo: after restart' }]);
 

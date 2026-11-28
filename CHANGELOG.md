@@ -3,6 +3,64 @@
 Versions before 0.5.0 were development iterations without a published changelog; the measurements and
 the reasoning behind them are in [`docs/measurements.md`](docs/measurements.md).
 
+## 0.9.0 — 2026-11-28
+
+One breaking change: host support is now an explicit list of rc windows. The three tool names are
+unchanged from 0.8.2.
+
+- **Host support is rc windows only, and earlier promises are withdrawn.** The three gated peer
+  ranges now read
+  `>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0`. The previous ranges
+  (`>=0.2.0-rc.1 <0.3.0-0 || >=0.2.1-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0`) admitted `0.2.0-rc.1`,
+  every published alpha line, and the whole `0.2.3` line through the host gate — which evaluates
+  with `includePrerelease: true`, so `<0.3.0-0` never excluded `0.2.3`. Two of those were even
+  advertised: 0.8.2's README described `0.2.1-alpha.5` as covered, and its changelog added
+  `0.2.2-alpha.2`/`alpha.3` to the supported list. **All of it is withdrawn**: `0.2.0-rc.1`, the
+  alpha lines, `0.2.3` and later, and the `0.3.0` line are refused under both matchers. A refused
+  host skips the plugin (fail-closed) instead of mounting it partially. `dsh plugin allow-version`
+  exemptions are **not supported** for the same reason: they would re-admit exactly those untested
+  combinations, and the `0.2.3` alpha line also changed the connection admission contract.
+- **`config.servers` rejects credential templates loudly.** The list is not a template surface: any
+  **transport field** — `command`, `args[i]`, `env` values, `cwd`, `url`, `headers` values, on both
+  transports — that contains the official `${credential:NAME}` prefix rejects **that one entry** at
+  mount through the existing config-error path, and the rest of the plugin keeps running. The check
+  runs before URL parsing, so a templated URL reports the credential problem; the message names the
+  field and never echoes the template. `note` and the `env`/`headers` **keys** are not credential
+  surfaces and stay literal. Put the concrete value in the entry's `env`/`headers`, or use a plugin
+  that resolves credentials from a store. Inherited environment variables whose names match
+  `KEY`/`PASSWORD`/`SECRET`/`TOKEN` are still filtered; explicit `env` entries still apply.
+- **`mcpManager` name overlap warns once.** dsh 0.2.2-rc.2's `mcpManager` is a separate fleet whose
+  server names can collide with `config.servers`. On overlap the plugin logs one factual warning at
+  mount and changes nothing else: no configuration change, no new field in the tools output, no
+  block. A missing service, a missing/throwing/non-array `list()`, and different names are no-ops.
+- **Test infrastructure**: `scripts/hosts.mjs` is the single source of truth for the known host
+  versions and `npm run verify:gate` recomputes both matchers from it; `scripts/host-tree.mjs` fails
+  loudly when no dsh host tree is found (a gated run could previously pass with the host canary
+  skipped); four new hermetic suites — `hosts-smoke`, `tool-name-smoke`,
+  `credential-template-smoke`, `manager-overlap-smoke` — bring the default set to 18.
+- **The MCP SDK stays pinned.** `@modelcontextprotocol/client` remains at `2.0.0`: the packaged
+  profile form carries its own copy, and that is the form the real-model calls and the client graph
+  ran in. The host tree's `2.2.0` is only what the lab suites resolve; it is never this plugin's
+  dependency form. Widening to `^2` would need every level re-run and would introduce untested
+  transport behaviour, so it stays a separate, later decision.
+
+**Verification for this release** — on **dsh 0.2.2-rc.5** (Node 24.22.2):
+
+- The packed `0.9.0` tarball in a fresh profile: install, import, a `--dump-config` **composition
+  check**, a live `/mcp-switch` channel probe against a running web instance (plugin mounted, server
+  `ready`, three tools listed), and the browser client graph (76 client plugin modules, this plugin
+  included, all served 200). `--dump-config` only composes and prints the configuration; it does
+  not boot, import or mount the plugin — the probe is what proves the mount.
+- The 18 hermetic suites and `verify:gate`, run from the release commit's source tree (its `lib/**`
+  is byte-identical to the tarball's). The same suites pass on **0.2.0-rc.2** and **0.2.1-rc.2**
+  (Node 22.23.4).
+
+Those two low rows did not re-run install/import/probe/client graph. `0.2.2-rc.1`–`rc.4` were
+exercised on an earlier artifact of this line (its suite set was 16 then) rather than on this
+tarball. Within `0.2.1`, rc.2 is the exercised row (rc.1/rc.3–rc.5 are admitted by the gate but not
+individually run), and `0.2.0` is represented by rc.2. The most recent real-model run remains the T4
+artifact (0.2.2-rc.5); this tarball was not given a real-model call.
+
 ## 0.8.2 — 2026-11-08
 
 dsh **0.2.2-alpha.2 / alpha.3 / 0.2.2-rc.1** compatibility. **No source change** — the three seams

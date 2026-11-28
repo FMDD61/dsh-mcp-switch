@@ -1,5 +1,5 @@
 /**
- * mcp_switch_call 端到端测试：假 ctx + 真子进程 + 真图片。
+ * mcp_call 端到端测试：假 ctx + 真子进程 + 真图片。
  *
  *   node lab/call-smoke.mjs
  *
@@ -72,9 +72,9 @@ const api = apply(fakeCtx, {
   servers: [{ name: 'fake', transport: 'stdio', command: process.execPath, args: [SERVER_PATH] }],
 });
 
-const serversTool = registered.get('mcp_switch_servers');
-const detailTool = registered.get('mcp_switch_detail');
-const callTool = registered.get('mcp_switch_call');
+const serversTool = registered.get('mcp_servers');
+const detailTool = registered.get('mcp_detail');
+const callTool = registered.get('mcp_call');
 
 const makeExec = (sessionId) => ({
   agent: {
@@ -86,7 +86,7 @@ const makeExec = (sessionId) => ({
 const exec = makeExec(SESSION);
 
 console.log('1. 工具注册与连接');
-check('注册了三个工具', [...registered.keys()].sort(), ['mcp_switch_call', 'mcp_switch_detail', 'mcp_switch_servers']);
+check('注册了三个工具', [...registered.keys()].sort(), ['mcp_call', 'mcp_detail', 'mcp_servers']);
 
 let listed;
 for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -144,7 +144,7 @@ await throwsWith('未知服务器', () => callTool.execute({ server: 'ghost', to
 const other = makeExec('S2');
 await throwsWith('另一个会话仍是关的', () => callTool.execute({ server: 'fake', tool: 'echo', arguments: { text: 'x' } }, other), 'is not enabled in this session');
 
-console.log('\n8. mcp_switch_detail 与 mcp_switch_call 的 schema 一致');
+console.log('\n8. mcp_detail 与 mcp_call 的 schema 一致');
 const detail = await detailTool.execute({ server: 'fake', tool: 'echo' }, exec);
 check('detail required', detail.inputSchema.required, ['text']);
 

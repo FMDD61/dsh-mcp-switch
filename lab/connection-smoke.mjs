@@ -55,7 +55,7 @@ const docs = await conn.callTool('query-docs', { libraryId, query: 'useEffect cl
 console.log('7. query-docs -> isError=' + (docs.isError === true) + ' blocks=' + (docs.content ?? []).length);
 console.log('   text[0..200]: ' + JSON.stringify(textOf(docs).slice(0, 200)));
 
-// --- 8. 缺必填参数：这是 mcp_switch_call 错误契约的证据 ---
+// --- 8. 缺必填参数：这是 mcp_call 错误契约的证据 ---
 const missing = await conn.callTool('resolve-library-id', { libraryName: 'react' });
 const missingText = textOf(missing);
 console.log('8. missing required param -> isError=' + (missing.isError === true) + ' blocks=' + (missing.content ?? []).length);

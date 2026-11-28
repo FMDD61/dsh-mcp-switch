@@ -66,14 +66,14 @@ const api = apply(a.ctx, { servers });
 const baseline = declarations(a.registered);
 
 console.log('1. 基线');
-check('恰好三个工具', baseline.map((d) => d.name), ['mcp_switch_call', 'mcp_switch_detail', 'mcp_switch_servers']);
+check('恰好三个工具', baseline.map((d) => d.name), ['mcp_call', 'mcp_detail', 'mcp_servers']);
 const baselineText = JSON.stringify(baseline);
 check('声明里不含任何服务器名', baselineText.includes('fake') || baselineText.includes('unreachable'), false);
 
 const exec = (id) => ({ agent: { session: { header: { id } } }, signal: new AbortController().signal });
 
 console.log('\n2. 连接态变化（含两台失败）不影响声明');
-const serversTool = a.registered.get('mcp_switch_servers');
+const serversTool = a.registered.get('mcp_servers');
 let listed;
 for (let i = 0; i < 40; i += 1) {
   listed = await serversTool.execute({}, exec('S1'));
@@ -94,7 +94,7 @@ check('关闭后声明不变', declarations(a.registered), baseline);
 
 console.log('\n4. 真实调用之后仍不变');
 await api.switches.set('S1', 'fake', true);
-const called = await a.registered.get('mcp_switch_call').execute({ server: 'fake', tool: 'echo', arguments: { text: 'x' } }, exec('S1'));
+const called = await a.registered.get('mcp_call').execute({ server: 'fake', tool: 'echo', arguments: { text: 'x' } }, exec('S1'));
 check('调用确实成功了', called.content, [{ type: 'text', text: 'echo: x' }]);
 check('调用后声明不变', declarations(a.registered), baseline);
 

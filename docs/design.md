@@ -6,7 +6,7 @@
 面向 web / 桌面 / 后续 TUI 的**管理界面**；四种原生预设 + 自定义预设的**适配**。
 
 **不做**：服务器配置的图形化增删改（可由 `dsh-mcp-connector` / `dsh-plugin-tool-management` 承担，本插件只读）；
-任何依赖 provider 特性的能力（`defer_loading` 等）；credential 模板解析（出现官方前缀（例如 ${credential:NAME}）即在挂载时拒绝该条目，见 `lib/connection.js`）；MCP 进程的生命周期管理（本阶段，见 §2.5）。
+任何依赖 provider 特性的能力（`defer_loading` 等）；credential 模板解析（出现官方前缀（例如 ${credential:NAME}）即在挂载时拒绝该条目——扫描面是 transport 字段：`command`、`args[i]`、`env` 值、`cwd`、`url`、`headers` 值；见 `lib/connection.js`）；MCP 进程的生命周期管理（本阶段，见 §2.5）。
 
 **关于连接（2026-10-05 变更）**：早期设计写的是"MCP 连接与协议交官方 `@deepseek-ai/dsh-mcp-client`"。
 **该决定已推翻。** 现在是**零 fork 的薄连接层**（`lib/connection.js`）：
@@ -21,13 +21,13 @@
 | 层 | 内容 | 谁付钱 |
 |---|---|---|
 | ① 服务器 `instructions` | **不进系统提示词**（见 §2.6） | — |
-| ② MCP 工具名 | **不注册**。只在 `mcp_switch_servers` / `mcp_switch_detail` 的**返回值**里出现 | 只在模型主动盘点时 |
-| ③ 参数 schema | 经 `mcp_switch_detail` 按需取回，落在对话历史里 | 只在真正要看时付一次 |
-| ④ 本插件自己的工具 | **恒定 3 个**（§1.3） | 每轮，1,700 字节 |
+| ② MCP 工具名 | **不注册**。只在 `mcp_servers` / `mcp_detail` 的**返回值**里出现 | 只在模型主动盘点时 |
+| ③ 参数 schema | 经 `mcp_detail` 按需取回，落在对话历史里 | 只在真正要看时付一次 |
+| ④ 本插件自己的工具 | **恒定 3 个**（§1.3） | 每轮，1,637 字节 |
 
-**实测（2026-11-27，工具改名后）**：三个工具合计 **1,700 B**（`mcp_switch_call` 681 / `mcp_switch_detail` 462 / `mcp_switch_servers` 557），
-对比原生 32 个 MCP 工具的 **29,109 B**（§2 记录值，形状未写死）—— 同一数组口径 **1,704 B ≈ 5.9%**，省 94.1%。
-口径：`lib/measure.js` 的 `declarationBytes`；逐工具序列化求和 1,700 B，同一函数的数组口径 1,704 B。
+**实测（2026-11-28，维持 0.8.2 工具名）**：三个工具合计 **1,637 B**（`mcp_call` 646 / `mcp_detail` 448 / `mcp_servers` 543），
+对比原生 32 个 MCP 工具的 **29,109 B**（§2 记录值，形状未写死）—— 同一数组口径 **1,641 B ≈ 5.6%**，省 94.4%。
+口径：`lib/measure.js` 的 `declarationBytes`；逐工具序列化求和 1,637 B，同一函数的数组口径 1,641 B。
 复算命令 `node lab/measure-tools.mjs`（dsh 0.2.2-rc.1，Node 24.22.2）。
 
 这三条是同一件事的三个面：**工具表里没有 MCP 的任何痕迹**，所以增删服务器、开关服务器、
@@ -40,7 +40,7 @@
 1. **错误文本本身就够用**：参数错误时远端返回的文本**直接点名了正确字段**
    （`libraryName: Invalid input: expected string, received undefined`），
    模型**一次纠正成功**——四臂（含既无 detail 也无内联 schema 的 B 臂）全部成功。
-2. **模型不会主动先取 detail**（实测）。所以 `mcp_switch_detail` 是**纠错手段**，不是前置步骤——
+2. **模型不会主动先取 detail**（实测）。所以 `mcp_detail` 是**纠错手段**，不是前置步骤——
    见 §6：不为此加机制性拦截。
 
 > ⚠️ **已废弃的支撑**：早期设计还依赖"description 与 parameters 同时为空时 dsh 接受该注册，
@@ -52,9 +52,9 @@
 
 | 工具 | 作用 | 何时用 |
 |---|---|---|
-| `mcp_switch_servers` | 列出服务器：名字、状态、工具数 | 需要盘点时 |
-| `mcp_switch_detail(server, tool)` | 返回单个工具的完整 inputSchema + description | **纠错手段**，不是前置步骤（§6） |
-| `mcp_switch_call(server, tool, arguments)` | 统一调用入口；未启用/不可用/未知都从这里拒绝 | 要真正调用时 |
+| `mcp_servers` | 列出服务器：名字、状态、工具数 | 需要盘点时 |
+| `mcp_detail(server, tool)` | 返回单个工具的完整 inputSchema + description | **纠错手段**，不是前置步骤（§6） |
+| `mcp_call(server, tool, arguments)` | 统一调用入口；未启用/不可用/未知都从这里拒绝 | 要真正调用时 |
 
 **关键约束：这三个工具的 `parameters` 里不得出现任何服务器名或工具名。**
 服务器名是**运行时的值**，不是 schema 的一部分。这条一破，工具表就随服务器增删而变，前缀立刻失效。
@@ -138,7 +138,7 @@ connecting → ready → failed
 **不写入 `failed` 的：**
 
 - **单次工具调用失败**（含超时）。否则一个慢工具会把整台服务器标红。
-  这类失败走**调用错误**通道（`mcp_switch_call` 的报错），不进状态机。
+  这类失败走**调用错误**通道（`mcp_call` 的报错），不进状态机。
 - **streamable-http 的传输关闭**。HTTP 侧连接关闭可能只是 SSE 流正常结束，
   不等于服务器不可用。（**待实测**，见 [`open-questions.md`](open-questions.md) Q10。）
 
@@ -271,13 +271,13 @@ are outside this list **by construction**"*。
 > （`mcp-switch/state` 事件只在宿主侧发）。不轮询的话用户看不到掉线，
 > 也就永远看不到重试入口——而那正是这个功能的前提。面板挂载期间每 5 秒拉一次。
 
-### 2.9 ⚠️ 子代理：已知缺口（本阶段未实现）
+### 2.9 子代理：开关继承（已实现）
 
-**子代理有独立的 session id**（`dsh-subagent-in-process-driver` 用 `sessionId: childId`），
-所以"按会话存开关"意味着**子代理默认全关**——父会话开了某台服务器，子代理里 `mcp_switch_call` 仍被拒。
+**问题**：子代理有独立的 session id（`dsh-subagent-in-process-driver` 用 `sessionId: childId`），
+所以"按会话存开关"默认会让子代理全关——父会话开了某台服务器，子代理里 `mcp_call` 仍被拒。
 而子代理**能看见**这三个工具（`composeFrom(parent)` 加入同一预设），所以这不是理论问题。
 
-**已定的规则（尚未实现）**：
+**规则（已实现，`lab/inherit-smoke.mjs` 覆盖含嵌套委派）**：
 
 1. **动态继承**：子会话自己没有状态文件时，沿 `session.header.parentSession` 上溯，
    取第一个有文件的会话的开关。用户意图只存在根会话上，子代理只读。
@@ -300,7 +300,9 @@ are outside this list **by construction**"*。
    而 subagent 也写这个字段。**fork 出来的会话要不要继承种子会话的开关**是单独的决定
    （倾向继承——它是延续，不是新任务）。
 
-未实现前，委派出去的子代理**拿不到 MCP 能力**，且失败不易归因。
+实现见 `lib/index.js` 的 `SessionSwitches.#resolve`（三个逐跳来源 + 环检测 + 深度上限）。上面那条冷会话限制仍然存在——退化为空集，安全但不完全正确；委派出去的子代理不再静默丢能力。
+
+**非目标：不继承「已取过的 schema」**。子代理是独立上下文，schema 文本必须进入它自己的上下文才能用于生成参数；同一进程内所有会话/子代理共享同一组连接与每个连接的 catalog 缓存，所以宿主侧没有可省的重复往返。跨会话缓存不能省 token，只会引入陈旧与失效负担（服务器的工具列表可随 `list_changed` 漂移）。需要复用父代理已取过的 schema 时，用 `subagent_fork` 继承上下文，或由父代理把已知参数写进子任务。
 
 ---
 
@@ -369,7 +371,7 @@ web 设置页 —— headless 里模型只能得到 `MCP server "x" is not enabl
   会话自己动过开关，仍然以那份文件为准。
 - **写了它就压过 `defaults.json`**（设置页写的那份）。这是刻意的：profile 里的是**部署声明**，
   `defaults.json` 是**用户偏好**。代价是两者同时存在时设置页看起来"失灵"，所以插件在挂载时
-  **告警一次**，并让 `mcp_switch_servers` 报 `defaultsSource`（`config` / `store` / `none`）与
+  **告警一次**，并让 `mcp_servers` 报 `defaultsSource`（`config` / `store` / `none`）与
   `defaultsOverridden` —— 模型和排查的人都能直接看出默认是谁定的。
 - **per-run 不需要新接口**：`dsh --patch <file>` 是 launcher 自带能力，写一份两行的 overlay 即可
   只影响一次运行。
@@ -386,12 +388,12 @@ web 设置页 —— headless 里模型只能得到 `MCP server "x" is not enabl
 #### 首呼竞态的兜底：`config.readyWaitMs`
 
 headless 是一次性的：模型第一次调用往往早于 MCP 子进程就绪（npx 冷启实测约 20 s），于是
-`mcp_switch_detail` 拿到空目录回 `NO_TOOLS_KNOWN`、`mcp_switch_call` 回"稍后再试" —— 而它没有第二次机会。
+`mcp_detail` 拿到空目录回 `NO_TOOLS_KNOWN`、`mcp_call` 回"稍后再试" —— 而它没有第二次机会。
 
-- `mcp_switch_call` / `mcp_switch_detail` 遇到目标服务器处于 `connecting` 时**先等**，上限 `readyWaitMs`
+- `mcp_call` / `mcp_detail` 遇到目标服务器处于 `connecting` 时**先等**，上限 `readyWaitMs`
   （默认 30 000 ms；`0` = 关闭等待，回到旧行为）。
 - 等待**有界、可中止、可短命**：`exec.signal` 中止立即返回；服务器落定（ready **或** failed）
-  立即返回；**未启用**的服务器不等（那是另一个轴上的答案）；`mcp_switch_servers` 永不等待 ——
+  立即返回；**未启用**的服务器不等（那是另一个轴上的答案）；`mcp_servers` 永不等待 ——
   它是盘点工具，必须即时。
 - 超时**不假装"没有工具"**：如实报 `phase: connecting` + `waitedMs` + 一句明说还在连的提示。
 
@@ -494,12 +496,12 @@ headless 是一次性的：模型第一次调用往往早于 MCP 子进程就绪
 
 ## 5. 预设适配
 
-| 预设 | 工具表 | `mcp_switch_call` 可及性 | 适配方式 |
+| 预设 | 工具表 | `mcp_call` 可及性 | 适配方式 |
 |---|---|---|---|
 | 标准 | 原生，含中间层工具 | 直接可调 | **插件行挂在该预设作用域内** |
 | cordis | 同上 | 同上 | 同上 |
 | **极简** | 原生 | **完全没有** | **插件行不挂进这个预设** |
-| **PTC** | **只有 `run_code`** | 经 `await tools.mcp_switch_call(...)` | 实测通过（见下） |
+| **PTC** | **只有 `run_code`** | 经 `await tools.mcp_call(...)` | 实测通过（见下） |
 
 ### 5.0 ⚠️ 挂载位置是本设计的**硬要求**（实测 2026-10-04 / 05）
 
@@ -568,7 +570,7 @@ tools = 4
 - **注意它会变成可选（`?`）**；若要必填，需按 dsh 的 schema 语法显式标 `required`。
 - 工具表实测 `tools=1`（只有 `run_code`）。
 - 模型自述：中间层工具出现在 `ToolArgsMap` / `ToolOutputMap`，"不是可直接调用的工具"，
-  只能作为 `await tools.mcp_switch_call(args)` 到达。
+  只能作为 `await tools.mcp_call(args)` 到达。
 
 ### 5.2 极简模式的处理
 
@@ -635,26 +637,26 @@ header 里还是 `standard`，于是按 header 判断就什么都摘不掉。
 
 context7 四臂（工具名无 description、无 schema）：
 
-| 臂 | mcp_switch_detail | 报错内联 | 首次动作 | detail 调用次数 | 结果 |
+| 臂 | mcp_detail | 报错内联 | 首次动作 | detail 调用次数 | 结果 |
 |---|---|---|---|---|---|
 | A | 有 | 无 | **盲调** | 2（**全部在失败之后**） | 成功 |
 | B | 无 | 无 | **盲调** | 0 | 成功 |
 | C | 无 | 有 | **盲调** | 0 | 成功 |
 | D | 有 | 有 | **盲调** | 2（全部在失败之后） | 成功 |
 
-**四臂全部直接调 `mcp__context7__*`，没有一次先调 `mcp_switch_detail`。**
+**四臂全部直接调 `mcp__context7__*`，没有一次先调 `mcp_detail`。**
 
 > ⚠️ **前提已变**：该实验跑在**早期形态**下——那时模型可以直接直呼 `mcp__context7__*`，
 > 所以"要不要先取 schema"是一个真实的选择。**现在 MCP 工具根本不注册**，模型只能走
-> `mcp_switch_call(server, tool, arguments)`，而它仍然可以在不知道 schema 的情况下**盲调**
-> （名字从 `mcp_switch_servers` 得到）。
+> `mcp_call(server, tool, arguments)`，而它仍然可以在不知道 schema 的情况下**盲调**
+> （名字从 `mcp_servers` 得到）。
 >
 > 所以结论的**精神**仍然成立——**模型倾向于先试一次而不是先查**——但机制不同，
 > 且这条结论**需要在当前形态下重测**（见 [`open-questions.md`](open-questions.md)）。
 
 ### 6.2 结论
 
-- `mcp_switch_detail` 是**纠错手段**，不是前置步骤。
+- `mcp_detail` 是**纠错手段**，不是前置步骤。
 - **"先取 detail" 应当作为推荐路径写进工具描述，但不能指望模型服从**——实测它不服从。
 - **不要为了强制它而加机制性的拦截**（例如"未用过的工具先只回 schema 不执行"）：
   实测显示一次盲调失败的代价约 209 tok，而一次 detail 的代价中位 168 tok、最大 590 tok，
@@ -663,7 +665,7 @@ context7 四臂（工具名无 description、无 schema）：
 ### 6.3 真正该做的是（可选的第三层保险）
 
 若某个 MCP 工具在极端情况下会反复失败（弱模型 + 复杂 schema），
-**在错误分类里标注 `PARAM_ERROR` 并在 message 里附上"可调用 `mcp_switch_detail` 获取完整 schema"的提示**——
+**在错误分类里标注 `PARAM_ERROR` 并在 message 里附上"可调用 `mcp_detail` 获取完整 schema"的提示**——
 一句话，零 schema 字节。这比内联 schema 便宜两个数量级。
 
 ---
@@ -688,7 +690,7 @@ context7 四臂（工具名无 description、无 schema）：
 1. 该分支在本轮实验里**从未被触发**（`results carrying inlined schema = 0`）——
    远端把参数校验失败当**正常工具结果**返回（`isError: true` 的 content）而非抛异常。
 2. 更早的实验已证明**错误文本本身就够用**：四臂全部只错一次就纠正，**包括无 detail 的 B 臂**。
-3. **两条通路并存时模型走 detail**：ARM D 的轨迹是 `盲调 → mcp_switch_detail → 改对`，不是等报错塞 schema。
+3. **两条通路并存时模型走 detail**：ARM D 的轨迹是 `盲调 → mcp_detail → 改对`，不是等报错塞 schema。
 
 代价侧：单工具 schema 实测中位 842 字符（168 tok）、最大 2,959 字符（590 tok），
 且该结果**此后每轮作为历史被携带**。
@@ -883,5 +885,5 @@ state 必须是纯 JSON、函数必须同步。
 
 ---
 
-*文档版本: 0.4.1*
-*更新日期: 2026-11-27*
+*文档版本: 0.4.4*
+*更新日期: 2026-11-28*

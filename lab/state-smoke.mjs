@@ -186,10 +186,10 @@ console.log('\n3. 宿主层集成（假 ctx，真连接）');
     ],
   });
 
-  check('三个工具都注册了', [...registered.keys()].sort(), ['mcp_switch_call', 'mcp_switch_detail', 'mcp_switch_servers']);
+  check('三个工具都注册了', [...registered.keys()].sort(), ['mcp_call', 'mcp_detail', 'mcp_servers']);
 
-  const serversTool = registered.get('mcp_switch_servers');
-  const detailTool = registered.get('mcp_switch_detail');
+  const serversTool = registered.get('mcp_servers');
+  const detailTool = registered.get('mcp_detail');
   const call = (tool, args) => tool.execute(args, {});
 
   // 等真实连接落地
@@ -216,7 +216,7 @@ console.log('\n3. 宿主层集成（假 ctx，真连接）');
   check('includeTools 列出工具名', withTools.servers.find((s) => s.name === 'context7').tools, ['query-docs', 'resolve-library-id']);
 
   const detail = await call(detailTool, { server: 'context7', tool: 'resolve-library-id' });
-  check('mcp_switch_detail 返回 schema', detail.found, true);
+  check('mcp_detail 返回 schema', detail.found, true);
   check('schema 有 required', detail.inputSchema.required, ['query', 'libraryName']);
   check('可用服务器不带 cache 标注', detail.servedFrom, undefined);
 

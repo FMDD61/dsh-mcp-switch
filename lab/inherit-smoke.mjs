@@ -4,7 +4,7 @@
  *   node lab/inherit-smoke.mjs
  *
  * 背景（design.md §2.9）：子代理有**独立的 session id**，所以"按会话存开关"默认会让
- * 子代理全关 —— 父会话开了服务器，子代理里 mcp_switch_call 仍被拒。委派因此静默丢能力。
+ * 子代理全关 —— 父会话开了服务器，子代理里 mcp_call 仍被拒。委派因此静默丢能力。
  *
  * 规则：**自己有状态文件就用自己文件，否则沿 parentSession 上溯**，取其开关。
  *
@@ -58,9 +58,9 @@ const api = apply(ctx, {
   ],
 });
 
-// 等连接就绪 —— connecting 相位下 mcp_switch_call 会拒绝，那是另一条分支。
+// 等连接就绪 —— connecting 相位下 mcp_call 会拒绝，那是另一条分支。
 {
-  const serversTool = registered.get('mcp_switch_servers');
+  const serversTool = registered.get('mcp_servers');
   const probe = { agent: { session: { header: { id: 'ROOT' } } }, signal: new AbortController().signal };
   let ready = false;
   for (let i = 0; i < 60; i += 1) {
@@ -119,7 +119,7 @@ await api.switches.set('ROOT', 'fake', true);
 // 第 3 节把 CHILD 覆盖成空了，这里把它改回来，让孙会话重新有东西可继承。
 await api.switches.set({ id: 'CHILD', parentSession: 'ROOT' }, 'fake', true);
 check('恢复后孙会话又可继承', await api.switches.serversFor({ id: 'GRAND', parentSession: 'CHILD' }), ['fake']);
-const call = registered.get('mcp_switch_call');
+const call = registered.get('mcp_call');
 const execOf = (id, parent) => ({
   agent: { session: { header: parent === undefined ? { id } : { id, parentSession: parent } } },
   signal: new AbortController().signal,

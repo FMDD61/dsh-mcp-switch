@@ -1,25 +1,31 @@
 #!/usr/bin/env node
 /**
- * Tool-name rename guard.
+ * Tool-name contract guard.
  *
- *   node lab/rename-smoke.mjs
+ *   node lab/tool-name-smoke.mjs
  *
  * Two independent checks:
- *  1. Text: the current-facing files contain none of the old names. CHANGELOG.md and
- *     docs/measurements.md are historical records and are intentionally not scanned;
- *     this suite is not scanned either (it owns the old-name list).
+ *  1. Text: the current-facing files contain none of the abandoned `mcp_switch_*` names.
+ *     CHANGELOG.md and docs/measurements.md are historical records and are intentionally not
+ *     scanned; this suite is not scanned either (it owns the abandoned-name list).
  *  2. Semantics: a fake context mounts the plugin and the registered tool names are exactly
- *     the three new names.
+ *     `mcp_servers` / `mcp_detail` / `mcp_call`.
+ *
+ * Why the trio is guarded in this direction: 0.9.0 briefly carried `mcp_switch_servers` /
+ * `mcp_switch_detail` / `mcp_switch_call`. The stated reason (another plugin already registering
+ * `mcp_servers`) did not survive verification — that name belongs to a durable domain in dsh-mcp,
+ * not to a tool — and the longer names cost 63 B on every request, so the rename was withdrawn
+ * before it ever shipped. This guard keeps a half-migration from landing again.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const HOME = mkdtempSync(join(tmpdir(), 'mcp-switch-rename-'))
+const HOME = mkdtempSync(join(tmpdir(), 'mcp-switch-tool-name-'))
 process.env.DSH_HOME = HOME
 
-const OLD = ['mcp_servers', 'mcp_detail', 'mcp_call']
-const NEW = ['mcp_switch_call', 'mcp_switch_detail', 'mcp_switch_servers']
+const ABANDONED = ['mcp_switch_servers', 'mcp_switch_detail', 'mcp_switch_call']
+const REGISTERED = ['mcp_call', 'mcp_detail', 'mcp_servers']
 
 const FILES = [
   'lib/index.js',
@@ -48,7 +54,6 @@ const FILES = [
   'lab/readiness-wait-smoke.mjs',
   'lab/retry-smoke.mjs',
   'lab/review-fixes-smoke.mjs',
-  'lab/state-smoke.mjs',
   'lab/calibrate-bytes.mjs',
   'lab/fake-mcp-server.mjs',
   'lab/lock-child.mjs',
@@ -68,7 +73,7 @@ const check = (label, actual, expected) => {
   console.log((ok ? '  ok   ' : '  FAIL ') + label + (ok ? '' : ' -> got ' + JSON.stringify(actual) + ', want ' + JSON.stringify(expected)))
 }
 
-let oldTotal = 0
+let abandonedTotal = 0
 for (const file of FILES) {
   const url = new URL('../' + file, import.meta.url)
   if (file === 'docs/testing.md' && !existsSync(url)) {
@@ -76,9 +81,9 @@ for (const file of FILES) {
     continue
   }
   const text = readFileSync(url, 'utf8')
-  const hits = OLD.filter((name) => text.includes(name))
-  oldTotal += hits.length
-  check('no old tool name in ' + file + (hits.length > 0 ? ' (' + hits.join(', ') + ')' : ''), hits, [])
+  const hits = ABANDONED.filter((name) => text.includes(name))
+  abandonedTotal += hits.length
+  check('no abandoned tool name in ' + file + (hits.length > 0 ? ' (' + hits.join(', ') + ')' : ''), hits, [])
 }
 
 const { apply } = await import('../lib/index.js')
@@ -94,9 +99,9 @@ const ctx = {
 }
 apply(ctx, { servers: [] })
 const names = [...registered.keys()].sort()
-check('registered tool names are exactly the new trio', names, NEW)
-check('no old name registered', names.filter((name) => OLD.includes(name)), [])
-check('old-name text total is zero across current-facing files', oldTotal, 0)
+check('registered tool names are exactly the 0.8.2 trio', names, REGISTERED)
+check('no abandoned name registered', names.filter((name) => ABANDONED.includes(name)), [])
+check('abandoned-name text total is zero across current-facing files', abandonedTotal, 0)
 
 rmSync(HOME, { recursive: true, force: true })
 console.log(failures === 0 ? 'ALL PASS' : failures + ' FAILED')

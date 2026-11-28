@@ -7,6 +7,7 @@ Written to be followed mechanically. If a step fails, stop and report — do not
 
 ```sh
 dsh --version      # expect one of: 0.2.0-rc.2, 0.2.1-rc.1..rc.5, 0.2.2-rc.1..rc.5; alpha and 0.2.3+ are refused
+                   # (the README's Compatibility section states which rows were actually exercised)
 node --version     # expect >= 20; use Node 24 for the 0.2.2 line
 ```
 
@@ -66,7 +67,7 @@ Rules that are easy to get wrong:
 - An id-targeted patch **replaces the whole entry**, so `name` and `disabled` must be restated.
 - One entry per plugin id. If a `dsh-mcp-switch` entry already exists, edit it instead of appending a second one.
 - `config.servers` is this plugin's own list. It is **independent** of any ```deepseek-ai/dsh-mcp-client` rows in the same file; both may exist and both will run.
-- `config.servers` is **not a template surface**. Any provided field containing the official credential-template prefix (for example, ${credential:NAME}) rejects that server at mount; put the concrete value in that entry's `env`/`headers`, or use a plugin that resolves credentials from a store. Inherited environment variables whose names match `KEY`/`PASSWORD`/`SECRET`/`TOKEN` are filtered; explicit `env` entries still apply.
+- `config.servers` is **not a template surface**. Any transport field (`command`, `args[i]`, `env` values, `cwd`, `url`, `headers` values) containing the official credential-template prefix (for example, ${credential:NAME}) rejects that server at mount; the `note` and the `env`/`headers` keys are not credential surfaces and stay literal. Put the concrete value in that entry's `env`/`headers`, or use a plugin that resolves credentials from a store. Inherited environment variables whose names match `KEY`/`PASSWORD`/`SECRET`/`TOKEN` are filtered; explicit `env` entries still apply.
 
 ## 3. Verify it mounted
 
@@ -84,7 +85,7 @@ If dsh has a web UI, the plugin adds a section named **"MCP server defaults"** u
 
 ## 4. What "working" looks like
 
-- The three tools `mcp_switch_servers`, `mcp_switch_detail`, `mcp_switch_call` are in the model's tool table.
+- The three tools `mcp_servers`, `mcp_detail`, `mcp_call` are in the model's tool table.
 - In a **minimal** preset session they are **absent**. That is correct, not a bug — see below.
 
 ## 5. Headless and CI (no web UI)
@@ -105,7 +106,7 @@ profile patch instead:
 For one run only, keep the profile clean and use the launcher's own overlay:
 `dsh --profile headless --patch ./once.yml "run the tests"`.
 
-Check `mcp_switch_servers` for `defaultsSource` (`config` / `store` / `none`) before concluding that a
+Check `mcp_servers` for `defaultsSource` (`config` / `store` / `none`) before concluding that a
 server is "not configured"; when a default file is also present the plugin says so at mount.
 `config.readyWaitMs` (default 30000, `0` disables) waits out a server that is still `connecting`
 on the first call, which is the normal case in a one-shot run.

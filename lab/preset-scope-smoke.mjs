@@ -39,7 +39,7 @@ const check = (label, actual, expected) => {
 };
 const truthy = (label, value) => check(label, Boolean(value), true);
 
-const TOOL_NAMES = ['mcp_switch_servers', 'mcp_switch_detail', 'mcp_switch_call'];
+const TOOL_NAMES = ['mcp_servers', 'mcp_detail', 'mcp_call'];
 
 /** 记下所有 emit 出来的事件处理器。 */
 function makeHost() {

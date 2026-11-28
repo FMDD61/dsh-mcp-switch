@@ -34,10 +34,10 @@ const OFFLINE = [
   'manager-overlap-smoke',
   'preset-scope-smoke',
   'readiness-wait-smoke',
-  'rename-smoke',
   'retry-smoke',
   'review-fixes-smoke',
   'store-smoke',
+  'tool-name-smoke',
 ]
 
 /** Suites that spawn a real MCP server through npx. Opt in with --live. */

@@ -4,8 +4,8 @@
 dsh 0.2.0-rc.2，provider = commandcode-ai 直连）的实测。
 原始会话记录保存在本地（未随包发布）。
 
-> 历史测量保留当时的工具名（`mcp_servers` / `mcp_detail` / `mcp_call`）；工具改名已在代码中落地，
-> 0.9.0 的 CHANGELOG 条目在发布步骤补（未发布），历史数字不按新名重算。
+> 历史测量保留当时的工具名（`mcp_servers` / `mcp_detail` / `mcp_call`）；这些就是当前工具名，
+> 历史数字无需按新名换算。
 
 ## 费率常量（本机网关实测）
 
