@@ -51,7 +51,8 @@ function makeHarness(options = {}) {
     webServer: {
       register(candidate) { route = candidate; return () => { route = undefined; }; },
     },
-    connection: { requestRejection: () => options.rejection },
+    // 新宿主（0.2.3-alpha.1+）没有 requestRejection；用 noFence 模拟。
+    connection: options.noFence === true ? {} : { requestRejection: () => options.rejection },
   };
   const ctx = {
     logger: { info: () => {}, warn: () => {}, error: () => {} },
@@ -96,6 +97,20 @@ console.log('1. 注册与注入');
 }
 
 console.log('\n2. 围栏（T2 的核心）');
+{
+  // 0.2.3-alpha.1 删除了 connection.requestRejection：路由必须自己声明 auth: 'required'，
+  // 处理器不得再手工调用围栏（否则 500 fence-unavailable）。
+  const h = makeHarness({ noFence: true });
+  truthy('新宿主：路由已注册', h.route() !== undefined);
+  check('新宿主：路由声明 auth', h.route().auth, 'required');
+  const state = await call(h.route(), makeReq({ body: { sessionId: 'S1' } }));
+  check('新宿主：通道可用 -> 200', state.status, 200);
+  check('新宿主：回包正常', parse(state).ok, true);
+}
+{
+  const h = makeHarness();
+  check('旧宿主：不声明 auth（保留兼容）', h.route().auth, undefined);
+}
 for (const code of [401, 403]) {
   const h = makeHarness({ rejection: code });
   const state = await call(h.route(), makeReq({ body: { sessionId: 'S1' } }));

@@ -10,14 +10,14 @@
  * prerelease, so a range can look correct to the host and read as "compatible with nothing" to npm.
  *
  * The ranges are per-line rc windows:
- *   >=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0
+ *   >=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0
  * A plain matcher admits a prerelease version only when some comparator shares its
  * `major.minor.patch` tuple; each window supplies its own rc floor, so npm/pnpm see the same set
- * as the host gate. Alpha lines, the unadapted 0.2.3+ line, and the 0.3.0 line stay out.
+ * as the host gate. Alpha lines, the unadapted 0.2.3 line, and the 0.4.0 line stay out.
  *
  * This script asserts both views, in both directions, so neither can regress unnoticed:
  *   - supported rc hosts pass BOTH matchers;
- *   - 0.2.0-rc.1, every published alpha, 0.2.3+, and the 0.3.0 line fail BOTH.
+ *   - 0.2.0-rc.1, every published alpha, 0.2.3+, 0.3.0-0/alpha, and 0.4.0+ fail BOTH.
  *
  * Usage:
  *   node scripts/verify-peer-gate.mjs            # the known host lines
@@ -57,8 +57,8 @@ console.log('')
 
 let failures = 0
 
-console.log('host matrix facts — SUPPORTED must cover every published 0.2.2 rc version')
-for (const version of PUBLISHED.filter((entry) => /^0\.2\.2-rc\.\d+$/.test(entry))) {
+console.log('host matrix facts — SUPPORTED must cover every published 0.2.2 and 0.3.0 rc version')
+for (const version of PUBLISHED.filter((entry) => /^0\.(2\.2|3\.0)-rc\.\d+$/.test(entry))) {
   const covered = SUPPORTED.includes(version)
   if (!covered) failures += 1
   console.log('  ' + version.padEnd(14) + (covered ? 'covered' : 'MISSING <-- add to SUPPORTED'))

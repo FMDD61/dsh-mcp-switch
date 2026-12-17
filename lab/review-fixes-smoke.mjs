@@ -8,7 +8,7 @@
 
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { hostToolsSource, loadHostSemver, resolveHostTree } from '../scripts/host-tree.mjs';
 
 const HOME = mkdtempSync(join(tmpdir(), 'mcp-switch-review-'));
@@ -78,8 +78,8 @@ console.log(String.fromCharCode(10) + '3. B2 peer 范围');
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const ranges = Object.values(pkg.peerDependencies);
   check('三个 peer 包', ranges.length, 3);
-  const accepted = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5'];
-  const refused = ['0.2.0-rc.1', '0.2.1-alpha.5', '0.2.2-alpha.2', '0.2.3-alpha.1', '0.2.3', '0.2.9', '0.3.0-rc.1'];
+  const accepted = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.4', '0.3.0', '0.3.1'];
+  const refused = ['0.2.0-rc.1', '0.2.1-alpha.5', '0.2.2-alpha.2', '0.2.3-alpha.1', '0.2.3', '0.2.9', '0.3.0-0', '0.3.0-alpha.1', '0.4.0-0', '0.4.0-rc.1', '0.4.0'];
   for (const version of accepted) {
     check('范围认 ' + version, ranges.every((r) => semver.satisfies(version, r)), true);
   }
@@ -120,20 +120,42 @@ console.log(String.fromCharCode(10) + '5. S8 canary —— dsh 的 tools.restric
     console.log('  FAIL 宿主树不可用，canary 必须运行而不是跳过: ' + (error instanceof Error ? error.message : String(error)));
   }
   if (hostTree !== undefined) {
+    const hostToolsPkg = JSON.parse(readFileSync(join(dirname(hostToolsSource(hostTree)), '..', 'package.json'), 'utf8'));
+    const hostVersion = hostToolsPkg.version;
+    const semver = loadHostSemver();
     const text = readFileSync(hostToolsSource(hostTree), 'utf8');
-    const collector = text.indexOf('const restrictableNames');
-    const addSite = text.indexOf('restrictableNames.add(name)');
-    const ownLoop = text.indexOf('if (own !== void 0) for (const [name] of own.tools.entries())');
+    // 0.3.0 重写了工具注册表（Native/PTC 可组合根）：restrict() 的契约仍在，但实现换了。
+    // 0.2.x 的收集点在 inherited 循环里；0.3.x 的 restrictable 由 names(scope) 从全局层 +
+    // 祖先层算出，且 allow 校验未知继承名、deny 不做校验（任何名字可预先 deny）。
+    const modern = semver.satisfies(hostVersion, '>=0.3.0-0');
+    if (modern) {
+      console.log('  host ' + hostVersion + ' (0.3.x tool registry)');
+      truthy('restrict(filter) 仍在', /restrict\(filter\)\s*\{/.test(text));
+      truthy('仍要求 scoped context', text.includes('requires a scoped context (agent.ctx)'));
+      truthy('allow 仍对未知继承工具抛错', text.includes('names unknown inherited tool'));
+      truthy('restrictable 来自全局层 + 祖先层',
+        text.includes('const inheritedLayers = [this.layers.global,') &&
+        text.includes('const restrictable = new Set(inheritedLayers.flatMap((layer) => layer.names()))'));
+      truthy('deny 不做已知名校验（任何名字可预先 deny）',
+        text.includes('const unknown = (allow ?? []).filter((name) => !known.has(name))') &&
+        text.includes('deny: new Set(deny)'));
+      truthy('restrict 仍拒绝 run_code', text.includes('cannot name reserved PTC program entry'));
+    } else {
+      console.log('  host ' + hostVersion + ' (0.2.x tool registry)');
+      const collector = text.indexOf('const restrictableNames');
+      const addSite = text.indexOf('restrictableNames.add(name)');
+      const ownLoop = text.indexOf('if (own !== void 0) for (const [name] of own.tools.entries())');
 
-    truthy('restrictableNames 仍在（名字没变）', collector >= 0);
-    truthy('收集点仍存在', addSite >= 0);
-    truthy('restrict() 仍对未知名字抛错', text.includes('names unknown global tool'));
-    truthy('仍要求 scoped context', text.includes('requires a scoped context (agent.ctx)'));
+      truthy('restrictableNames 仍在（名字没变）', collector >= 0);
+      truthy('收集点仍存在', addSite >= 0);
+      truthy('restrict() 仍对未知名字抛错', text.includes('names unknown global tool'));
+      truthy('仍要求 scoped context', text.includes('requires a scoped context (agent.ctx)'));
 
-    // **关键**：全局层的名字必须可限制。收集点必须落在 inherited 循环里，
-    // 也就是**早于** own 循环 —— 落到 own 里就意味着「只有本 scope 注册的才可限制」，
-    // 而我们是全局注册，届时 restrict 会抛 unknown global tool。
-    truthy('收集点在 own 循环之前（全局名可限制）', collector >= 0 && addSite > collector && (ownLoop < 0 || addSite < ownLoop));
+      // **关键**：全局层的名字必须可限制。收集点必须落在 inherited 循环里，
+      // 也就是**早于** own 循环 —— 落到 own 里就意味着「只有本 scope 注册的才可限制」，
+      // 而我们是全局注册，届时 restrict 会抛 unknown global tool。
+      truthy('收集点在 own 循环之前（全局名可限制）', collector >= 0 && addSite > collector && (ownLoop < 0 || addSite < ownLoop));
+    }
   }
 }
 

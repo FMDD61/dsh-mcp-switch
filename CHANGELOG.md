@@ -3,6 +3,58 @@
 Versions before 0.5.0 were development iterations without a published changelog; the measurements and
 the reasoning behind them are in [`docs/measurements.md`](docs/measurements.md).
 
+## 0.10.0 — 2026-12-17
+
+dsh **0.3.0-rc.4** compatibility (the 0.3.0 host line). The three tool names and their JSON surface
+are unchanged from 0.9.0; the breaking change is the host window (the 0.3.0 line is now admitted).
+
+- **Host support now includes the 0.3.0 rc line.** The three gated peer ranges gained
+  **`|| >=0.3.0-rc.1 <0.4.0-0`**. The rc floor excludes `0.3.0-alpha.1`; the `<0.4.0-0` cap
+  excludes the whole 0.4.0 prerelease line; the 0.2.3 line stays refused. `scripts/hosts.mjs` is now
+  a 2026-12-17 snapshot (0.2.3-alpha.3/alpha.4, 0.3.0-alpha.1, 0.3.0-rc.1..rc.4);
+  `verify:gate` asserts every published 0.2.2 and 0.3.0 rc under both matchers, and
+  `hosts-smoke` pins the classification.
+- **The 0.3.0 tool-registry rewrite (Native/PTC composable roots) keeps the preset-isolation
+  contract, with a changed implementation.** `tools.restrict()` still requires a scoped context
+  (`agent.ctx`), still rejects the reserved `run_code`, and `restrictable` now comes from
+  `names(scope)` over the global + ancestor layers; `allow` is validated against inherited names
+  while `deny` accepts any name (a scope can deny before a tool is offered). This plugin uses
+  `deny` only, so preset hiding works unchanged; the canary in `lab/review-fixes-smoke.mjs` is now
+  host-version aware (0.2.x source facts on 0.2.x, the 0.3.x contract on 0.3.x).
+- **Channel route auth for the 0.2.3+ admission model.** Since 0.2.3-alpha.1 the host no longer has
+  `connection.requestRejection`; the route's own `auth` (default `required`, through
+  `webserver/authorize`) carries the browser fence. `lib/channel.js` keeps the manual fence on
+  hosts that still have `requestRejection` (0.2.0–0.2.2) and declares `auth: 'required'` on hosts
+  without it (0.2.3+); the 0.3.0 probe below exercises that path.
+- **Header menu portal.** The session-header dropdown now renders through `react-dom`'s
+  `createPortal` into `document.body` with fixed positioning, viewport clamping and window
+  scroll/resize tracking. The host header is `overflow: clip`, which clipped the inline menu (0.2.2
+  rc line and 0.3.0 alike). The dismiss listener and Escape now live on `document` because the
+  menu is no longer inside the trigger root.
+- **dsh 0.3.0's own MCP work is independent of this plugin.** The host's `mcpManager`, official
+  connectors, Codex / Claude Code import, and the `cua-mcp` profile keep their own server lists and
+  tool surfaces; they do not replace `config.servers`, and same-name servers only produce the
+  existing one-time `mcpManager` warning. The `mcpManager` service, `sessionProjections`,
+  `sessions`, `agent/created`, `agent-preset/selected` and `agent/disposed` all still exist on
+  0.3.0; `list()` still returns an array of entries with a `name`.
+- **The MCP SDK stays pinned.** `@modelcontextprotocol/client` remains at `2.0.0`. The 0.3.0-rc.4
+  host tree ships `2.2.0`; as before that is what the lab suites resolve, not this plugin's
+  dependency form (the packaged profile carries its own `2.0.0`).
+- **Verification for this release** — dsh **0.3.0-rc.4** (Node 24.22.3; pi-ai 1.9.0, cordis 4.2.1,
+  host MCP SDK 2.2.0):
+
+  - the 18 hermetic suites pass from the release commit's source tree; the same 18 pass on
+    **0.2.2-rc.1** (Node 24.22.3); `verify:gate` passes every supported host under both matchers
+    and refuses `0.3.0-alpha.1`, `0.2.3-rc.1`, `0.4.0-0`, `0.4.0-rc.1`, `0.4.0`.
+  - a minimal web profile (dsh-base + dsh-web-app + this tarball + dsh-oauth-copilot 0.4.0, fresh
+    DSH_HOME, no credentials): `--dump-config` exit 0 / clean stderr; the web instance started on
+    0.3.0-rc.4; `POST /mcp-switch/state` returned 401 without a browser session and 200 `ok:true`
+    with the token-minted cookie (servers `[]`, `defaultSource: "config"`); the client graph had
+    94 entries, all served 200, this plugin present; the web log had no `did not activate` /
+    warning lines.
+  - not done: a real-model tool call on 0.3.0 (no key in this session); 0.3.0-rc.1–rc.3 were not
+    individually run on the tarball (same rc window). The remote lab is offline.
+
 ## 0.9.0 — 2026-11-28
 
 One breaking change: host support is now an explicit list of rc windows. The three tool names are

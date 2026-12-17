@@ -149,6 +149,10 @@ preset is changed after session creation.
 - mcpManager overlap warns once. If dsh's mcpManager lists a server with the same name as
   `config.servers`, the plugin logs one warning; it does not change the configuration or the tools
   output.
+- dsh 0.3.0's own MCP work is separate. The host's `mcpManager`, the official connectors (Linear,
+  Notion, Tencent Docs, Feishu, WeCom, Tencent Meeting, DingTalk), Codex / Claude Code import, and
+  the `cua-mcp` profile keep their own server lists and tool surfaces; they do not replace
+  `config.servers`, and only same-name servers trigger the warning above.
 - A failing MCP server never prevents dsh from starting.
 - The three tool names are global: a plugin that registers the same global tool name cannot
   coexist — the host rejects the duplicate registration, so one of the two fails to activate.
@@ -160,25 +164,32 @@ header) is bilingual, following the host's locale.
 
 ## Compatibility
 
-The packed release is verified against **dsh 0.2.2-rc.5** (Node 24.22.2): install, import, a
-`--dump-config` composition check, a live `/mcp-switch` channel probe against a running web
-instance, and the browser client graph. The 18 hermetic suites and `verify:gate` run from the
-release commit's source tree (its `lib/**` is byte-identical to the tarball's); the same suites
-pass on **0.2.0-rc.2** and **0.2.1-rc.2** (Node 22.23.4).
+The packed release is verified against **dsh 0.3.0-rc.4** (Node 24.22.3): install from the
+tarball in a fresh profile, import, a `--dump-config` composition check (exit 0, clean stderr), a
+live `/mcp-switch/state` probe against a running web instance (401 without a browser session, 200
+`ok:true` with the token-minted cookie), and the browser client graph (94 client plugin modules in
+a minimal web profile, this plugin included, all served 200). The 18 hermetic suites and
+`verify:gate` run from the release commit's source tree (its `lib/**` is byte-identical to the
+tarball's); the same suites pass on **0.2.2-rc.1** (Node 24.22.3).
 
-Supported hosts are the rc windows only: **0.2.0-rc.2**, **0.2.1-rc.1–rc.5**, **0.2.2-rc.1–rc.5**.
-Alpha lines, `0.2.3` and later (including that line's rc/stable releases until adapted), and the
-`0.3.0` line are refused — a refused host skips the plugin rather than mounting it partially.
-`dsh plugin allow-version` exemptions are not supported: they would mount an untested combination.
+Supported hosts are the rc windows only: **0.2.0-rc.2**, **0.2.1-rc.1–rc.5**, **0.2.2-rc.1–rc.5**,
+**0.3.0-rc.1–rc.4**. Alpha lines (including `0.3.0-alpha.1`), the unadapted `0.2.3` line, and the
+`0.4.0` line and later are refused — a refused host skips the plugin rather than mounting it
+partially. `dsh plugin allow-version` exemptions are not supported: they would mount an untested
+combination.
 
 Row by row:
 
-- **0.2.2-rc.5** — the packed release, all of the checks above.
+- **0.3.0-rc.4** — the packed release, all of the checks above.
+- **0.3.0-rc.1–rc.3** — admitted by the gate (same rc window); not individually run on the 0.10.0
+  tarball.
+- **0.2.2-rc.5** — the 0.9.0 packed release was verified here (install / import / dump-config /
+  probe / client graph); the 0.10.0 suites were re-run on rc.1 (below).
 - **0.2.2-rc.1–rc.4** — exercised on an earlier artifact of this line (its suite set was 16 then);
-  the 0.9.0 tarball itself was verified on rc.5 only.
-- **0.2.1-rc.2** — gate + the 18 suites; rc.1 and rc.3–rc.5 are admitted by the gate but were not
-  individually run.
-- **0.2.0-rc.2** — gate + the 18 suites; it represents the 0.2.0 line.
+  the 0.10.0 suites pass on rc.1.
+- **0.2.1-rc.2** — gate + the 18 suites (0.9.0 release); rc.1 and rc.3–rc.5 are admitted by the gate
+  but were not individually run.
+- **0.2.0-rc.2** — gate + the 18 suites (0.9.0 release); it represents the 0.2.0 line.
 
 ## Documentation
 

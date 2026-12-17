@@ -39,6 +39,7 @@ const jsxStub = (type, props) => ({ type, props });
 const requireStub = (name) => {
   if (name === 'react') return { useState: () => [undefined, () => {}], useRef: () => ({ current: null }), useCallback: (f) => f, useEffect: () => {}, useLayoutEffect: () => {}, Fragment: 'Fragment' };
   if (name === 'react/jsx-runtime') return { jsx: jsxStub, jsxs: jsxStub };
+  if (name === 'react-dom') return { createPortal: (element) => element };
   if (name === '@deepseek-ai/dsh-client-ui-primitives') return {};
   throw new Error('unexpected require: ' + name);
 };
@@ -81,6 +82,11 @@ const cssBlock = source.slice(source.indexOf('const CSS = ['), source.indexOf(']
 const defined = new Set([...cssBlock.matchAll(/'\.[A-Za-z0-9_]+\{/g)].map((m) => m[0].slice(2, -1)));
 const mapBlock = source.slice(source.indexOf('const C = {'), source.indexOf('};', source.indexOf('const C = {')));
 const mapped = new Map([...mapBlock.matchAll(/([A-Za-z0-9_]+): '([A-Za-z0-9_]+)'/g)].map((m) => [m[1], m[2]]));
+
+// 会话头下拉必须走 portal：宿主的标题区是 overflow: clip，内联菜单会被裁掉（实测 0.2.2-rc.1/rc.5/0.2.3-alpha.4）。
+truthy('header menu portals to document.body', source.indexOf('createPortal(menu, document.body)') >= 0);
+check('header menu rule is fixed-position', /\.Msw_menu\{[^}]*position:fixed/.test(cssBlock), true);
+check('header menu rule no longer absolute', /\.Msw_menu\{[^}]*position:absolute/.test(cssBlock), false);
 
 check('no class mapped to an undefined rule', [...mapped.values()].filter((c) => !defined.has(c)), []);
 check('no rule left unmapped', [...defined].filter((c) => ![...mapped.values()].includes(c)), []);

@@ -618,6 +618,13 @@ dsh 源码的说法是 *「One agent's instance of a service its preset mounted�
 
 要改排除哪些预设用配置：`config.excludePresets`（默认 `['minimal']`）。
 
+> **0.3.0 的工具注册表重写（Native/PTC 可组合根）不改变这条方案。** `tools.restrict()` 仍要求
+> scoped context（`agent.ctx`）、仍拒绝保留名 `run_code`；`restrictable` 现在由
+> `names(scope)` 从全局层 + 祖先层算出（所以 profile 层注册的三个工具仍可限制），`allow` 校验
+> 未知继承名，而本插件只用的 `deny` **不做已知名校验**（任何名字可预先 deny）。
+> `lab/review-fixes-smoke.mjs` 的 canary 已改为按宿主版本分支（0.2.x 断言旧实现事实，
+> 0.3.x 断言上述新契约）。
+
 #### ⚠ 踩坑：预设要读**会话投影**，不能读 header
 
 `header.agentPreset` 只在会话**创建时**写入。会话创建之后再改选预设，
@@ -796,6 +803,12 @@ ctx.inject(['webServer'], (inner) => {
 ⚠️ 注意 `connection` 上**没有** `applyTrustChecks`（那在 `HostConnectionHandle` 类型上，服务实例上没有）。
 可用的是 `requestRejection` / `admit` / `authorizeIndex` / `authenticatedUrl`。
 
+**0.3.0 适配（2026-12-17）**：自 0.2.3-alpha.1 起宿主移除了 `connection.requestRejection`，
+路由围栏改由 `webServer` 的 per-route `auth` 承担（默认 `required`，经 `webserver/authorize`
+做 Host/Origin 检查与浏览器认证）。`lib/channel.js` 按宿主能力二选一：有 `requestRejection` 就
+手工围栏（0.2.0–0.2.2），没有就声明 `auth: 'required'` 且不再手工围栏（0.2.3+）。0.3.0-rc.4 实测：
+无 cookie `POST /mcp-switch/state` → 401；带 token 铸造的 cookie → 200 `ok:true`。
+
 **发现四：框架自带"会话级投影"通道——但对本项目【不可用】。**
 
 > ⛔ **2026-10-05 实测否决**：投影是"对会话事件的纯 fold"，而**我们写不出它需要的那种事件**。
@@ -882,5 +895,5 @@ state 必须是纯 JSON、函数必须同步。
 
 ---
 
-*文档版本: 0.4.5*
-*更新日期: 2026-11-28*
+*文档版本: 0.4.6*
+*更新日期: 2026-12-17*
