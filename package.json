@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-switch",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Per-session MCP server switching with a constant tool surface for DeepSeek Harness.",
   "type": "module",
   "main": "lib/index.js",
@@ -32,7 +32,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "2.0.0"
+    "@modelcontextprotocol/client": "2.3.1"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-subprocess": ">=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || >=0.3.0-rc.1 <0.4.0-0",

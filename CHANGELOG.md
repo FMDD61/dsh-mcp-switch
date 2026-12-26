@@ -3,6 +3,18 @@
 Versions before 0.5.0 were development iterations without a published changelog; the measurements and
 the reasoning behind them are in [`docs/measurements.md`](docs/measurements.md).
 
+## 0.10.1 — 2026-12-26
+
+Security dependency refresh: `@modelcontextprotocol/client` 2.0.0 → 2.3.1.
+
+- **CVE-2026-111769 / GHSA-6prh-2h8m-c8cw** (<2.3.0): HTTP client transports and OAuth requests
+  followed cross-origin redirects and re-sent custom headers/request bodies. Fixed by 2.3.0+.
+- **CVE-2026-104850 / GHSA-6qxp-vccf-f47h** (<2.2.0): OAuth client could send credentials to an
+  authorization server chosen by the MCP server. Fixed by 2.2.0+.
+- 18/18 lab suites pass with 2.3.1 (isolated dependency overlay); 2.3.1 also brings its
+  `cross-spawn` ^7.0.5 and `zod` ^4.2.0 resolutions into a fresh install.
+- npm 认证 2026-12-26 仍为 401，本版已落盘待 `npm login` 后发布；profile 更新与 dsh 重启由用户执行。
+
 ## 0.10.0 — 2026-12-17
 
 dsh **0.3.0-rc.4** compatibility (the 0.3.0 host line). The three tool names and their JSON surface
