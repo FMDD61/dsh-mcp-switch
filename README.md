@@ -4,6 +4,10 @@
 
 **English** | [中文文档](README_zh.md)
 
+> **Security (0.10.1):** updates `@modelcontextprotocol/client` to **2.3.1** (CVE-2026-111769,
+> CVE-2026-104850) and refreshes its `cross-spawn` / `zod` resolution. Tool surface, host gate and
+> MCP behavior are unchanged from 0.10.0.
+
 ## For agents
 
 If you are an agent asked to install this plugin, see `AGENTS.md` — exact steps and pitfalls.

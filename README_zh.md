@@ -4,6 +4,8 @@
 
 **中文文档** | [English](README.md)
 
+> **安全更新（0.10.1）**：`@modelcontextprotocol/client` 升至 **2.3.1**（CVE-2026-111769、CVE-2026-104850），并刷新其 `cross-spawn`/`zod` 传递依赖解析。工具面、宿主门禁与 MCP 行为同 0.10.0。
+
 ## 给 agent
 
 如果你是被告知安装本插件的 agent，见 `AGENTS.md` —— 有明确步骤与常见问题。
