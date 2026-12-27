@@ -68,7 +68,7 @@ Rules that are easy to get wrong:
 
 - An id-targeted patch **replaces the whole entry**, so `name` and `disabled` must be restated.
 - One entry per plugin id. If a `dsh-mcp-switch` entry already exists, edit it instead of appending a second one.
-- `config.servers` is this plugin's own list. It is **independent** of any ```deepseek-ai/dsh-mcp-client` rows in the same file; both may exist and both will run.
+- `config.servers` is this plugin's own list. It is **independent** of any `@deepseek-ai/dsh-mcp-client` rows in the same file; both may exist and both will run.
 - `config.servers` is **not a template surface**. Any transport field (`command`, `args[i]`, `env` values, `cwd`, `url`, `headers` values) containing the official credential-template prefix (for example, ${credential:NAME}) rejects that server at mount; the `note` and the `env`/`headers` keys are not credential surfaces and stay literal. Put the concrete value in that entry's `env`/`headers`, or use a plugin that resolves credentials from a store. Inherited environment variables whose names match `KEY`/`PASSWORD`/`SECRET`/`TOKEN` are filtered; explicit `env` entries still apply.
 
 ## 3. Verify it mounted
@@ -112,12 +112,13 @@ Check `mcp_servers` for `defaultsSource` (`config` / `store` / `none`) before co
 server is "not configured"; when a default file is also present the plugin says so at mount.
 `config.readyWaitMs` (default 30000, `0` disables) waits out a server that is still `connecting`
 on the first call, which is the normal case in a one-shot run.
-## Pitfalls — verified the hard way
+
+## Pitfalls
 
 **Do NOT put the plugin row inside a `preset-*` entry's `plugins` list.**
 Rows inside a preset are instantiated **once per preset**. With N presets you get N sets of MCP child
 processes, N attempts to register the same browser route (all but one silently dropped), and N mutually
-invisible switch caches. Measured: putting it in two presets turned one MCP server into two child processes.
+invisible switch caches.
 
 **Preset isolation is the plugin's job, not the patch's.** It keeps a single global mount and hides its
 tools per agent scope. Configure which presets are excluded via `config.excludePresets` (default

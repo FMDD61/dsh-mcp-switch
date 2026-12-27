@@ -4,8 +4,8 @@
 
 **English** | [中文文档](README_zh.md)
 
-> **Compatibility (0.10.2):** adds **dsh 0.3.0-rc.5** and `0.4.0-rc.*` support; the three peer
-> windows now admit the 0.4.0 rc line. Includes the 0.10.1 security refresh
+> **Compatibility (0.10.2):** supports **dsh 0.3.0-rc.5** and `0.4.0-rc.*`; the three peer
+> windows admit the 0.4.0 rc line. Includes the 0.10.1 security refresh
 > (`@modelcontextprotocol/client` **2.3.1**).
 
 ## For agents
@@ -168,43 +168,25 @@ header) is bilingual, following the host's locale.
 
 ## Compatibility
 
-The packed **0.10.2** release is verified against **dsh 0.4.0-rc.1** (Node 24.24.0): install from
-the tarball in a fresh profile, import, a `--dump-config` composition check (exit 0, clean
-stderr), a live `/mcp-switch/state` probe against a running web instance (401 without a browser
-session, 200 `ok:true` with the token-minted cookie), and the browser client graph (97 client
-plugin modules in a minimal web profile, this plugin included, all served 200). The 18 hermetic
-suites and `verify:gate` pass from the release commit's source tree (its `lib/**` is byte-identical
-to the tarball's) on six host rows — **0.4.0-rc.1**, **0.3.0-rc.5**, **0.3.0-rc.4**,
-**0.2.2-rc.1**, **0.2.1-rc.2**, **0.2.0-rc.2** — each on Node 24.24.0. The packed profile
-carries this plugin's declared `@modelcontextprotocol/client` 2.3.1; the lab rows resolve the host
-tree's copy: 2.0.0 on 0.2.0-rc.2 and 2.2.0 on the other five.
-
 Supported hosts are the rc windows only: **0.2.0-rc.2**, **0.2.1-rc.1–rc.5**, **0.2.2-rc.1–rc.5**,
 **0.3.0-rc.1–rc.5**, `0.4.0-rc.*` (rc.1 and later). Alpha lines (including `0.3.0-alpha.1` and
 `0.4.0-alpha.1–alpha.3`), the unadapted `0.2.3` line, and the `0.5.0` line and later are refused —
 a refused host skips the plugin rather than mounting it partially. `dsh plugin allow-version`
 exemptions are not supported: they would mount an untested combination.
 
-Row by row:
+The packed **0.10.2** release was verified on **dsh 0.4.0-rc.1** (Node 24.24.0) from a fresh
+profile: tarball install, import, `--dump-config`, the browser client graph, and the live
+`/mcp-switch/state` probe (401 without a browser session, 200 `ok:true` with the token-minted
+cookie). All six current rows — **0.4.0-rc.1**, **0.3.0-rc.5**, **0.3.0-rc.4**, **0.2.2-rc.1**,
+**0.2.1-rc.2**, **0.2.0-rc.2** — passed `verify:gate`, the 18 hermetic suites, and
+`npm run test:mock-live` (20 suites); the additional mock-model e2e ran on 0.4.0-rc.1. Rows not
+installed from the tarball were tested from the release source tree; its
+`lib/**` is byte-identical to the tarball's. Later `0.4.0-rc.*`, `0.3.0-rc.1–rc.3`,
+`0.2.2-rc.2–rc.5`, and `0.2.1-rc.1/rc.3–rc.5` are admitted by the gate but were not individually
+run.
 
-- **0.4.0-rc.1** — the packed 0.10.2 release; all of the checks above, including mock live and the
-  mock-model e2e.
-- Later `0.4.0-rc.*` versions — admitted by the same peer window; not individually run.
-- **0.3.0-rc.5** — gate + the 18 suites + mock live; not separately installed from the packed tarball.
-- **0.3.0-rc.4** — gate + the 18 suites + mock live (the 0.10.0 packed release was fully verified here); not
-  separately installed from the 0.10.2 tarball.
-- **0.3.0-rc.1–rc.3** — admitted by the gate (same rc window); not individually run.
-- **0.2.2-rc.5** — the 0.9.0 packed release was fully verified here; the 0.10.2 suites ran on rc.1.
-- **0.2.2-rc.1–rc.4** — rc.1 passed the 0.10.2 gate + 18 suites + mock live; rc.2–rc.4 were exercised on an
-  earlier artifact (its suite set was 16 then).
-- **0.2.1-rc.2** — gate + the 18 suites + mock live (0.9.0 and 0.10.2); rc.1 and rc.3–rc.5 are admitted by the
-  gate but were not individually run.
-- **0.2.0-rc.2** — gate + the 18 suites + mock live (0.9.0 and 0.10.2); it represents the 0.2.0 line.
-
-Real-model and live verification use the mock live suites and mock-model e2e: `npm run test:mock-live`
-passes on all six host rows (18 hermetic suites + the two live suites against a local
-context7-shaped MCP mock), and `npm run test:mock-model` passes on 0.4.0-rc.1 (the real SDK agent
-loop with a scripted mock LLM adapter). No real model or external context7 server was called.
+Real-model and live verification use the mock live suites and mock-model e2e. No real model or
+external context7 server was called.
 
 ## Documentation
 
