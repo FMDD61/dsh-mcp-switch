@@ -57,6 +57,8 @@
   "scripts": {
     "test": "node scripts/run-lab.mjs",
     "test:live": "node scripts/run-lab.mjs --live",
+    "test:mock-live": "node scripts/run-lab.mjs --mock-live",
+    "test:mock-model": "node lab/mock-model-e2e.mjs",
     "verify:gate": "node scripts/verify-peer-gate.mjs",
     "pack:check": "npm pack --dry-run"
   }

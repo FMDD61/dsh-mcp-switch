@@ -1,5 +1,5 @@
 /**
- * 连接层冒烟测试：对真实 MCP 服务器（context7）跑一次完整往返。
+ * 连接层冒烟测试：对 context7 跑一次完整往返。
  *
  *   node lab/connection-smoke.mjs
  *
@@ -7,9 +7,12 @@
  *       isError 形状取样 → dispose 幂等性。
  *
  * 需要插件目录下能解析到 @modelcontextprotocol/client 与 @deepseek-ai/dsh-subprocess。
+ * 默认驱动真实 context7（npx）；设置 DSH_MCP_TEST_TARGET=mock 则驱动本地
+ * lab/fake-context7-server.mjs（无网络，供 mock live 与六行宿主矩阵使用）。
  */
 
 import { startConnection, normalizeServer } from '../lib/connection.js';
+import { context7Target, context7TargetName } from './live-target.mjs';
 
 const logger = { info: (m) => console.log('  [info] ' + m), warn: (m) => console.log('  [warn] ' + m) };
 const fail = (step, error) => {
@@ -18,12 +21,9 @@ const fail = (step, error) => {
 };
 const textOf = (result) => (result.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
 
-const server = normalizeServer({
-  name: 'context7',
-  transport: 'stdio',
-  command: 'npx',
-  args: ['-y', '@upstash/context7-mcp@latest'],
-});
+const target = context7Target();
+console.log('0. target -> ' + context7TargetName() + ' (' + target.command + ' ' + target.args.join(' ') + ')');
+const server = normalizeServer(target);
 console.log('1. normalizeServer -> ' + JSON.stringify({ name: server.name, transport: server.transport, timeout: server.toolCallTimeoutMs }));
 
 const conn = startConnection({ logger }, server);

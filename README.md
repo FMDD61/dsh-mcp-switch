@@ -187,20 +187,24 @@ exemptions are not supported: they would mount an untested combination.
 
 Row by row:
 
-- **0.4.0-rc.1** — the packed 0.10.2 release; all of the checks above.
+- **0.4.0-rc.1** — the packed 0.10.2 release; all of the checks above, including mock live and the
+  mock-model e2e.
 - Later `0.4.0-rc.*` versions — admitted by the same peer window; not individually run.
-- **0.3.0-rc.5** — gate + the 18 suites; not separately installed from the packed tarball.
-- **0.3.0-rc.4** — gate + the 18 suites (the 0.10.0 packed release was fully verified here); not
+- **0.3.0-rc.5** — gate + the 18 suites + mock live; not separately installed from the packed tarball.
+- **0.3.0-rc.4** — gate + the 18 suites + mock live (the 0.10.0 packed release was fully verified here); not
   separately installed from the 0.10.2 tarball.
 - **0.3.0-rc.1–rc.3** — admitted by the gate (same rc window); not individually run.
 - **0.2.2-rc.5** — the 0.9.0 packed release was fully verified here; the 0.10.2 suites ran on rc.1.
-- **0.2.2-rc.1–rc.4** — rc.1 passed the 0.10.2 gate + 18 suites; rc.2–rc.4 were exercised on an
+- **0.2.2-rc.1–rc.4** — rc.1 passed the 0.10.2 gate + 18 suites + mock live; rc.2–rc.4 were exercised on an
   earlier artifact (its suite set was 16 then).
-- **0.2.1-rc.2** — gate + the 18 suites (0.9.0 and 0.10.2); rc.1 and rc.3–rc.5 are admitted by the
+- **0.2.1-rc.2** — gate + the 18 suites + mock live (0.9.0 and 0.10.2); rc.1 and rc.3–rc.5 are admitted by the
   gate but were not individually run.
-- **0.2.0-rc.2** — gate + the 18 suites (0.9.0 and 0.10.2); it represents the 0.2.0 line.
+- **0.2.0-rc.2** — gate + the 18 suites + mock live (0.9.0 and 0.10.2); it represents the 0.2.0 line.
 
-No real-model tool call or opt-in live suite was run for this release (no model key was available).
+Real-model and live verification use the mock live suites and mock-model e2e: `npm run test:mock-live`
+passes on all six host rows (18 hermetic suites + the two live suites against a local
+context7-shaped MCP mock), and `npm run test:mock-model` passes on 0.4.0-rc.1 (the real SDK agent
+loop with a scripted mock LLM adapter). No real model or external context7 server was called.
 
 ## Documentation
 

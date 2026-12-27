@@ -32,6 +32,16 @@ covered. The three tool names, their JSON surface, and the on-disk state format 
   `includePrerelease` when classifying 0.3.x+ hosts; the prior plain-semver check misclassified
   0.4.0-rc.1 as 0.2.x. Client slots, `dsh.client` parsing, route auth, and the remaining host seams
   were re-checked and need no code change.
+- **Mock verification covers the real-call paths.** Real-model and live verification use the mock
+  live suites and mock-model e2e. `npm run test:mock-live` runs `connection-smoke` and
+  `state-smoke` against a local context7-shaped MCP mock (plus the 18 hermetic suites; 20 total)
+  on all six host rows; `npm run test:mock-model` drives the real SDK agent loop with a scripted
+  `LlmAdapter` on 0.4.0-rc.1. No real model or external context7 server was called. The
+  per-row matrix records `mock_live_exit`, `mock_live_target=mock`, and each live suite's
+  chosen target.
+- **Test harness hardening.** `lab/lock-smoke.mjs` now lets its non-asserting naive control report
+  a torn final counter instead of crashing the suite, while still cleaning its temp home and keeping
+  `locked` strict on valid JSON and the exact expected count.
 - **Verification for this release** — packed release artifact `dsh-mcp-switch-0.10.2.tgz` on
   **dsh 0.4.0-rc.1** (Node 24.24.0):
   - fresh minimal web profile (dsh-base + dsh-web-app + this tarball): pnpm install, standalone
@@ -46,11 +56,11 @@ covered. The three tool names, their JSON surface, and the on-disk state format 
     `@modelcontextprotocol/client` per row: 2.0.0 on 0.2.0-rc.2; 2.2.0 on the other five. The
     canary logged `0.3.x+ tool registry` for the three 0.3.0/0.4.0 rows and `0.2.x` for the three
     0.2.x rows.
-  - not done: a real-model tool call (no model key in this release environment), the opt-in live
-    suites (`connection-smoke`, `state-smoke`), individual re-runs on the 0.10.2 artifact for
-    0.3.0-rc.1–rc.3, 0.2.1-rc.1/rc.3–rc.5, 0.2.2-rc.2–rc.4 and 0.2.2-rc.5 (0.2.2-rc.5 was the
-    0.9.0 packed release), and later `0.4.0-rc.*` versions beyond rc.1 (admitted by the peer
-    window; only rc.1 was published at the snapshot).
+  - not done: individual re-runs on the 0.10.2 artifact for 0.3.0-rc.1–rc.3, 0.2.1-rc.1/rc.3–rc.5,
+    0.2.2-rc.2–rc.4 and 0.2.2-rc.5 (0.2.2-rc.5 was the 0.9.0 packed release), later
+    `0.4.0-rc.*` versions beyond rc.1 (admitted by the peer window; only rc.1 was published at
+    the snapshot), and a real external context7 server run or real-model API call (the mock live
+    suites and mock-model e2e cover the paths instead).
 
 ## 0.10.1 — 2026-12-26
 
@@ -62,7 +72,7 @@ Security dependency refresh: `@modelcontextprotocol/client` 2.0.0 → 2.3.1.
   authorization server chosen by the MCP server. Fixed by 2.2.0+.
 - 18/18 lab suites pass with 2.3.1 (isolated dependency overlay); 2.3.1 also brings its
   `cross-spawn` ^7.0.5 and `zod` ^4.2.0 resolutions into a fresh install.
-- npm 认证 2026-12-26 仍为 401，本版已落盘待 `npm login` 后发布；profile 更新与 dsh 重启由用户执行。
+- 本版已发布到 npm（0.10.1，2026-12-26T16:13Z）；profile 更新与 dsh 重启由用户执行。
 
 ## 0.10.0 — 2026-12-17
 

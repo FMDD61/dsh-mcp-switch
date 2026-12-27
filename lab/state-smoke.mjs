@@ -3,14 +3,18 @@
  *
  *   node lab/state-smoke.mjs
  *
- * 断连那段不是模拟：它杀掉 npx 拉起的整棵 MCP 子进程树，
+ * 断连那段不是模拟：它杀掉目标 MCP 的整棵子进程树，
  * 然后断言 registry 从 ready 翻到 failed。这是 3.3(a) 缺口的验收。
+ *
+ * 默认驱动真实 context7（npx）；设置 DSH_MCP_TEST_TARGET=mock 则驱动本地
+ * lab/fake-context7-server.mjs（无网络，供 mock live 与六行宿主矩阵使用）。
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { ServerRegistry, scrubCredentials } from '../lib/registry.js';
 import { startConnection, normalizeServer } from '../lib/connection.js';
 import { apply } from '../lib/index.js';
+import { context7Target, context7TargetName } from './live-target.mjs';
 
 let failures = 0;
 const check = (label, actual, expected) => {
@@ -108,14 +112,12 @@ function descendants(rootPid) {
   return out;
 }
 
-const CTX7 = {
-  name: 'context7', transport: 'stdio',
-  command: 'npx', args: ['-y', '@upstash/context7-mcp@latest'],
-};
+const CTX7 = context7Target();
 const silentLogger = { info: () => {}, warn: () => {}, error: () => {} };
 
 // ───────────────────── 2. 连接层接线 + 真实断连 ─────────────────────
 console.log('\n2. 连接层接线 + 真实断连');
+console.log('   target=' + context7TargetName() + ' (' + CTX7.command + ' ' + CTX7.args.join(' ') + ')');
 const server = normalizeServer(CTX7);
 const reg = new ServerRegistry();
 reg.declare(server);

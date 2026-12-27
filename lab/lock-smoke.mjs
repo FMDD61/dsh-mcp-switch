@@ -43,8 +43,17 @@ function run(mode) {
     }));
   }
   return Promise.all(children).then(() => {
-    const n = JSON.parse(readFileSync(join(home, 'counter.json'), 'utf8')).n;
-    rmSync(home, { recursive: true, force: true });
+    let n = null;
+    try {
+      n = JSON.parse(readFileSync(join(home, 'counter.json'), 'utf8')).n;
+    } catch (error) {
+      // naive 是只打印不断言的对照组；它的非原子写可能把最终文件留下半截。
+      // 不能因为对照组的坏文件让整个套件变红，但清理仍必须发生。
+      if (mode === 'locked') throw error;
+      console.log('  ----  naive final counter unreadable (torn write): ' + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
     return n;
   });
 }
@@ -53,7 +62,8 @@ const expected = ITERATIONS * PROCESSES;
 console.log('两个子进程各做 ' + ITERATIONS + " 次读-改-写，期望 " + expected);
 
 const naive = await run('naive');
-console.log('  ----  naive（无锁）实际 ' + naive + (naive < expected ? '  ← 丢了 ' + (expected - naive) + ' 次更新' : '  （这次侥幸没丢）'));
+if (naive === null) console.log('  ----  naive（无锁）最终计数文件不可读（半写）');
+else console.log('  ----  naive（无锁）实际 ' + naive + (naive < expected ? '  ← 丢了 ' + (expected - naive) + ' 次更新' : '  （这次侥幸没丢）'));
 
 const locked = await run('locked');
 check('locked（withLock）一次不丢', locked, expected);
