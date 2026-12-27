@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-switch",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Per-session MCP server switching with a constant tool surface for DeepSeek Harness.",
   "type": "module",
   "main": "lib/index.js",

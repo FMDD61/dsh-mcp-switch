@@ -618,12 +618,14 @@ dsh 源码的说法是 *「One agent's instance of a service its preset mounted�
 
 要改排除哪些预设用配置：`config.excludePresets`（默认 `['minimal']`）。
 
-> **0.3.0 的工具注册表重写（Native/PTC 可组合根）不改变这条方案。** `tools.restrict()` 仍要求
-> scoped context（`agent.ctx`）、仍拒绝保留名 `run_code`；`restrictable` 现在由
-> `names(scope)` 从全局层 + 祖先层算出（所以 profile 层注册的三个工具仍可限制），`allow` 校验
-> 未知继承名，而本插件只用的 `deny` **不做已知名校验**（任何名字可预先 deny）。
-> `lab/review-fixes-smoke.mjs` 的 canary 已改为按宿主版本分支（0.2.x 断言旧实现事实，
-> 0.3.x 断言上述新契约）。
+> **0.3.0 的工具注册表重写（Native/PTC 可组合根）不改变这条方案；0.4.0-rc.1 仍维持该契约。**
+> `tools.restrict()` 仍要求 scoped context（`agent.ctx`）、仍拒绝保留名 `run_code`；`restrictable`
+> 现在由 `names(scope)` 从全局层 + 祖先层算出（所以 profile 层注册的三个工具仍可限制），
+> `allow` 校验未知继承名，而本插件只用的 `deny` **不做已知名校验**（任何名字可预先 deny）。
+> `lab/review-fixes-smoke.mjs` 的 canary 按宿主版本分支（0.2.x 断言旧实现事实，0.3.x/0.4.x
+> 断言上述新契约）；版本判定带 `includePrerelease`，否则 plain semver 会把 `0.4.0-rc.1` 误判进
+> 0.2.x 分支。0.4.0-rc.1 的 `dsh-tools` lib 输出保留了同一组标记（与 0.3.0-rc.5 的差异仅内部
+> `registered` → `getRegistration` 改名、JSDoc 措辞与共享 chunk hash）。
 
 #### ⚠ 踩坑：预设要读**会话投影**，不能读 header
 
@@ -631,7 +633,12 @@ dsh 源码的说法是 *「One agent's instance of a service its preset mounted�
 header 上的值会停在创建时那一个 —— 实测：一个从标准切到极简的会话，
 header 里还是 `standard`，于是按 header 判断就什么都摘不掉。
 
-权威来源是 `agentPreset` **会话投影**（`sessionProjections.stateOf(session, 'agentPreset')`）。
+权威来源是 `agentPreset` **会话投影**：0.2.2 起经所属服务
+`agentPresets.presetForSession(session)` 读取（0.3.0+/0.4.0+ 同样可用）；0.2.0/0.2.1 没有这个
+方法，才退回 `sessionProjections.stateOf(session, 'agentPreset')`；两者都不可用时退回 header。
+`sessionProjections.stateOf` 已标 deprecated，且从 0.2.2-rc.1 起其 lib 就会在首次读 key 时打
+warning（不是 0.4.0 才出现）；因此插件优先 `presetForSession`，并当它可用但返回
+null/undefined/空串或抛错时直接退回 header，不再碰旧投影读法。
 `dsh-agent-preset-registry` 自己也只读投影，注释原话是
 *「Reconstruction reads the `agentPreset` Session projection, never the header」*。
 
@@ -809,6 +816,12 @@ ctx.inject(['webServer'], (inner) => {
 手工围栏（0.2.0–0.2.2），没有就声明 `auth: 'required'` 且不再手工围栏（0.2.3+）。0.3.0-rc.4 实测：
 无 cookie `POST /mcp-switch/state` → 401；带 token 铸造的 cookie → 200 `ok:true`。
 
+**0.4.0-rc.1 适配（2026-12-27）**：路由围栏/`auth: 'required'` 未变。0.4.0-rc.1 最小 web profile
+实测：无 cookie `POST /mcp-switch/state` → 401；带 token 铸造的 cookie → 200 `ok:true`；
+客户端图 97 entries、含本插件、全部 200；启动日志无 warning / did not activate。
+该适配的 peer 窗口覆盖 `0.4.0-rc.*`（从 rc.1 起）；本次实测行是 rc.1，后续 rc 由门禁接纳但
+未逐版本实测。
+
 **发现四：框架自带"会话级投影"通道——但对本项目【不可用】。**
 
 > ⛔ **2026-10-05 实测否决**：投影是"对会话事件的纯 fold"，而**我们写不出它需要的那种事件**。
@@ -895,5 +908,5 @@ state 必须是纯 JSON、函数必须同步。
 
 ---
 
-*文档版本: 0.4.6*
-*更新日期: 2026-12-17*
+*文档版本: 0.4.7*
+*更新日期: 2026-12-27*

@@ -18,7 +18,8 @@
  *
  * This script asserts both views, in both directions, so neither can regress unnoticed:
  *   - supported rc hosts pass BOTH matchers;
- *   - 0.2.0-rc.1, every published alpha, 0.2.3+, 0.3.0-0, and 0.5.0+ fail BOTH.
+ *   - 0.2.0-rc.1, every published alpha (including 0.4.0-alpha.*), the unadapted 0.2.3–0.2.9
+ *     line, 0.3.0-0, 0.4.0-0, and the 0.5.0+ line fail BOTH.
  *
  * Usage:
  *   node scripts/verify-peer-gate.mjs            # the known host lines

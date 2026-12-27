@@ -4,9 +4,9 @@
 
 **English** | [中文文档](README_zh.md)
 
-> **Security (0.10.1):** updates `@modelcontextprotocol/client` to **2.3.1** (CVE-2026-111769,
-> CVE-2026-104850) and refreshes its `cross-spawn` / `zod` resolution. Tool surface, host gate and
-> MCP behavior are unchanged from 0.10.0.
+> **Compatibility (0.10.2):** adds **dsh 0.3.0-rc.5** and `0.4.0-rc.*` support; the three peer
+> windows now admit the 0.4.0 rc line. Includes the 0.10.1 security refresh
+> (`@modelcontextprotocol/client` **2.3.1**).
 
 ## For agents
 
@@ -168,32 +168,39 @@ header) is bilingual, following the host's locale.
 
 ## Compatibility
 
-The packed release is verified against **dsh 0.3.0-rc.4** (Node 24.22.3): install from the
-tarball in a fresh profile, import, a `--dump-config` composition check (exit 0, clean stderr), a
-live `/mcp-switch/state` probe against a running web instance (401 without a browser session, 200
-`ok:true` with the token-minted cookie), and the browser client graph (94 client plugin modules in
-a minimal web profile, this plugin included, all served 200). The 18 hermetic suites and
-`verify:gate` run from the release commit's source tree (its `lib/**` is byte-identical to the
-tarball's); the same suites pass on **0.2.2-rc.1** (Node 24.22.3).
+The packed **0.10.2** release is verified against **dsh 0.4.0-rc.1** (Node 24.24.0): install from
+the tarball in a fresh profile, import, a `--dump-config` composition check (exit 0, clean
+stderr), a live `/mcp-switch/state` probe against a running web instance (401 without a browser
+session, 200 `ok:true` with the token-minted cookie), and the browser client graph (97 client
+plugin modules in a minimal web profile, this plugin included, all served 200). The 18 hermetic
+suites and `verify:gate` pass from the release commit's source tree (its `lib/**` is byte-identical
+to the tarball's) on six host rows — **0.4.0-rc.1**, **0.3.0-rc.5**, **0.3.0-rc.4**,
+**0.2.2-rc.1**, **0.2.1-rc.2**, **0.2.0-rc.2** — each on Node 24.24.0. The packed profile
+carries this plugin's declared `@modelcontextprotocol/client` 2.3.1; the lab rows resolve the host
+tree's copy: 2.0.0 on 0.2.0-rc.2 and 2.2.0 on the other five.
 
 Supported hosts are the rc windows only: **0.2.0-rc.2**, **0.2.1-rc.1–rc.5**, **0.2.2-rc.1–rc.5**,
-**0.3.0-rc.1–rc.4**. Alpha lines (including `0.3.0-alpha.1`), the unadapted `0.2.3` line, and the
-`0.4.0` line and later are refused — a refused host skips the plugin rather than mounting it
-partially. `dsh plugin allow-version` exemptions are not supported: they would mount an untested
-combination.
+**0.3.0-rc.1–rc.5**, `0.4.0-rc.*` (rc.1 and later). Alpha lines (including `0.3.0-alpha.1` and
+`0.4.0-alpha.1–alpha.3`), the unadapted `0.2.3` line, and the `0.5.0` line and later are refused —
+a refused host skips the plugin rather than mounting it partially. `dsh plugin allow-version`
+exemptions are not supported: they would mount an untested combination.
 
 Row by row:
 
-- **0.3.0-rc.4** — the packed release, all of the checks above.
-- **0.3.0-rc.1–rc.3** — admitted by the gate (same rc window); not individually run on the 0.10.0
-  tarball.
-- **0.2.2-rc.5** — the 0.9.0 packed release was verified here (install / import / dump-config /
-  probe / client graph); the 0.10.0 suites were re-run on rc.1 (below).
-- **0.2.2-rc.1–rc.4** — exercised on an earlier artifact of this line (its suite set was 16 then);
-  the 0.10.0 suites pass on rc.1.
-- **0.2.1-rc.2** — gate + the 18 suites (0.9.0 release); rc.1 and rc.3–rc.5 are admitted by the gate
-  but were not individually run.
-- **0.2.0-rc.2** — gate + the 18 suites (0.9.0 release); it represents the 0.2.0 line.
+- **0.4.0-rc.1** — the packed 0.10.2 release; all of the checks above.
+- Later `0.4.0-rc.*` versions — admitted by the same peer window; not individually run.
+- **0.3.0-rc.5** — gate + the 18 suites; not separately installed from the packed tarball.
+- **0.3.0-rc.4** — gate + the 18 suites (the 0.10.0 packed release was fully verified here); not
+  separately installed from the 0.10.2 tarball.
+- **0.3.0-rc.1–rc.3** — admitted by the gate (same rc window); not individually run.
+- **0.2.2-rc.5** — the 0.9.0 packed release was fully verified here; the 0.10.2 suites ran on rc.1.
+- **0.2.2-rc.1–rc.4** — rc.1 passed the 0.10.2 gate + 18 suites; rc.2–rc.4 were exercised on an
+  earlier artifact (its suite set was 16 then).
+- **0.2.1-rc.2** — gate + the 18 suites (0.9.0 and 0.10.2); rc.1 and rc.3–rc.5 are admitted by the
+  gate but were not individually run.
+- **0.2.0-rc.2** — gate + the 18 suites (0.9.0 and 0.10.2); it represents the 0.2.0 line.
+
+No real-model tool call or opt-in live suite was run for this release (no model key was available).
 
 ## Documentation
 

@@ -6,10 +6,11 @@ Written to be followed mechanically. If a step fails, stop and report — do not
 ## 0. Preconditions
 
 ```sh
-dsh --version      # expect one of: 0.2.0-rc.2, 0.2.1-rc.1..rc.5, 0.2.2-rc.1..rc.5, 0.3.0-rc.1..rc.4;
-                   # alpha lines, 0.2.3, and 0.4.0+ are refused
+dsh --version      # expect one of: 0.2.0-rc.2, 0.2.1-rc.1..rc.5, 0.2.2-rc.1..rc.5, 0.3.0-rc.1..rc.5, 0.4.0-rc.*;
+                   # alpha lines, 0.2.3, and 0.5.0+ are refused
                    # (the README's Compatibility section states which rows were actually exercised)
-node --version     # expect >= 20; use Node 24 (24.22.3+) for the 0.2.2 and 0.3.0 lines
+node --version     # expect >= 20; use Node 24.22.3+ (or >=26.13.1) for the 0.3.0 and 0.4.0 lines;
+                   # 0.2.2 needs Node 24.9+
 ```
 
 Then find the target profile. Profiles live at `<DSH_HOME>/profiles/<name>/` (usually `~/.dsh/profiles/`).

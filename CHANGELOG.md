@@ -3,6 +3,55 @@
 Versions before 0.5.0 were development iterations without a published changelog; the measurements and
 the reasoning behind them are in [`docs/measurements.md`](docs/measurements.md).
 
+## 0.10.2 — 2026-12-27
+
+dsh **0.4.0-rc.1** compatibility (the 0.4.0 host line, tested on rc.1); `0.3.0-rc.5` is also
+covered. The three tool names, their JSON surface, and the on-disk state format are unchanged from
+0.10.1.
+
+- **Host support now includes the 0.4.0 rc line (`0.4.0-rc.*`, rc.1 and later).** The three gated
+  peer ranges gained **`|| >=0.4.0-rc.1 <0.5.0-0`**. The rc floor excludes `0.4.0-rc.0` and
+  `0.4.0-alpha.1`–`alpha.3`; the `<0.5.0-0` cap excludes the 0.5.0 line; the 0.2.3 line stays
+  refused. `scripts/hosts.mjs` is now a 2026-12-27 snapshot: it adds `0.3.0-rc.5` (published
+  2026-12-23 inside the already-admitted 0.3.0 window), `0.4.0-alpha.1`–`alpha.3`, and
+  `0.4.0-rc.1`; `SUPPORTED` gains `0.3.0-rc.5` and `0.4.0-rc.1`. `verify:gate` and `hosts-smoke`
+  now cover published 0.4.0 rc versions too. The B2 boundary test pins future `0.4.0-rc.2`
+  acceptance and `0.4.0-rc.0` refusal.
+- **Preset lookup uses the owning service when available.** `lib/index.js` now reads `agentPreset`
+  through `agentPresets.presetForSession(session)` where that function exists (0.2.2-rc.1 onward,
+  including 0.3.0 and 0.4.0). The legacy `sessionProjections.stateOf(session, 'agentPreset')`
+  read is deprecated; its lib logs a warning from 0.2.2-rc.1 onward (not new in 0.4.0-rc.1) and
+  remains only as the fallback for 0.2.0/0.2.1, whose `agentPresets` service lacks that method.
+  If `presetForSession` is usable but returns null/undefined/empty or throws, the plugin falls back
+  to the session header without calling the deprecated projection read.
+  `lab/preset-scope-smoke.mjs` now covers the preferred/fallback services, both inject callback
+  orders, and zero legacy reads.
+- **0.4.0-rc.1 host seams re-verified.** `dsh-tools` 0.4.0-rc.1 keeps the `restrict`/`names`
+  contract the preset isolation relies on (its `lib` differs from 0.3.0-rc.5 only by internal
+  `registered` → `getRegistration` renames, JSDoc wording, and a shared chunk hash). The S8 canary now uses
+  `includePrerelease` when classifying 0.3.x+ hosts; the prior plain-semver check misclassified
+  0.4.0-rc.1 as 0.2.x. Client slots, `dsh.client` parsing, route auth, and the remaining host seams
+  were re-checked and need no code change.
+- **Verification for this release** — packed release artifact `dsh-mcp-switch-0.10.2.tgz` on
+  **dsh 0.4.0-rc.1** (Node 24.24.0):
+  - fresh minimal web profile (dsh-base + dsh-web-app + this tarball): pnpm install, standalone
+    import, `--dump-config` exit 0 with clean stderr; web instance started; `POST /mcp-switch/state`
+    returned 401 without a browser session and 200 `ok:true` with the token-minted cookie
+    (`defaults:["fake"]`, `defaultSource:"config"`, `defaultBytes:418`, server `ready`, 3 tools);
+    client graph release 0.4.0-rc.1, 97 client plugin modules, plugin present, all 97 served;
+    mount-time web log had no warnings or activation failures. The packed profile resolves this
+    plugin's declared `@modelcontextprotocol/client` 2.3.1 (host farm 2.2.0).
+  - 18 hermetic suites + `verify:gate` from the release commit tree on six rows: 0.4.0-rc.1,
+    0.3.0-rc.5, 0.3.0-rc.4, 0.2.2-rc.1, 0.2.1-rc.2, 0.2.0-rc.2 (Node 24.24.0). Effective
+    `@modelcontextprotocol/client` per row: 2.0.0 on 0.2.0-rc.2; 2.2.0 on the other five. The
+    canary logged `0.3.x+ tool registry` for the three 0.3.0/0.4.0 rows and `0.2.x` for the three
+    0.2.x rows.
+  - not done: a real-model tool call (no model key in this release environment), the opt-in live
+    suites (`connection-smoke`, `state-smoke`), individual re-runs on the 0.10.2 artifact for
+    0.3.0-rc.1–rc.3, 0.2.1-rc.1/rc.3–rc.5, 0.2.2-rc.2–rc.4 and 0.2.2-rc.5 (0.2.2-rc.5 was the
+    0.9.0 packed release), and later `0.4.0-rc.*` versions beyond rc.1 (admitted by the peer
+    window; only rc.1 was published at the snapshot).
+
 ## 0.10.1 — 2026-12-26
 
 Security dependency refresh: `@modelcontextprotocol/client` 2.0.0 → 2.3.1.
