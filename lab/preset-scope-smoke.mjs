@@ -41,11 +41,18 @@ const truthy = (label, value) => check(label, Boolean(value), true);
 
 const TOOL_NAMES = ['mcp_servers', 'mcp_detail', 'mcp_call'];
 
-/** 记下所有 emit 出来的事件处理器。 */
-function makeHost() {
+/**
+ * 记下所有 emit 出来的事件处理器。
+ *
+ * @param options.services - 宿主提供的服务；`inject` 只对依赖全部可用的注册触发
+ * @param options.deferInject - true 时先收集 inject 回调，由 flushInject 按指定顺序触发
+ */
+function makeHost(options = {}) {
+  const services = options.services ?? {};
   const handlers = new Map();
   const warnings = [];
   const registered = new Map();
+  const pendingInjections = [];
   const ctx = {
     logger: { info: () => {}, warn: (m) => warnings.push(String(m)), error: (m) => warnings.push(String(m)) },
     effect: (fn) => { const d = fn(); return typeof d === 'function' ? d : () => {}; },
@@ -55,14 +62,31 @@ function makeHost() {
       return () => {};
     },
     emit: () => {},
-    get: () => undefined,
-    inject: () => () => {},
+    get: (name) => services[name],
+    inject: (deps, callback) => {
+      const names = Array.isArray(deps) ? deps : [deps];
+      if (options.deferInject === true) {
+        pendingInjections.push({ names, callback });
+      } else if (names.every((name) => services[name] !== undefined)) {
+        callback({ ...ctx, ...services });
+      }
+      return () => {};
+    },
     tools: { register: (def) => { registered.set(def.name, def); return () => registered.delete(def.name); } },
   };
   const fire = (event, payload) => {
     for (const handler of handlers.get(event) ?? []) handler(payload);
   };
-  return { ctx, fire, warnings, registered };
+  /** 按调用方给的顺序触发被暂存的 inject 回调（每个依赖名最多一次）。 */
+  const flushInject = (order = []) => {
+    for (const name of order) {
+      const index = pendingInjections.findIndex((entry) => entry.names.includes(name));
+      if (index < 0) continue;
+      const [entry] = pendingInjections.splice(index, 1);
+      entry.callback({ ...ctx, ...services });
+    }
+  };
+  return { ctx, fire, warnings, registered, flushInject };
 }
 
 /**
@@ -215,6 +239,99 @@ console.log('\n6. excludePresets 可配置');
   const m2 = makeAgent('s-min', 'minimal');
   host2.fire('agent/created', { agent: m2.agent });
   check('空数组表示一个都不排除', m2.restrictCalls, []);
+}
+
+// ───────────────────────── 7. 预设来源：优先 agentPresets.presetForSession ─────────────────────────
+console.log('\n7. 预设来源：agentPresets.presetForSession 优先，旧宿主退回 sessionProjections / header');
+{
+  /** 按给定顺序触发服务注入；order 里没有的服务不触发。 */
+  const makePresetHost = ({ agentPresets, sessionProjections, order }) => {
+    const services = {};
+    if (agentPresets !== undefined) services.agentPresets = agentPresets;
+    if (sessionProjections !== undefined) services.sessionProjections = sessionProjections;
+    const host = makeHost({ services, deferInject: true });
+    apply(host.ctx, { servers: [] });
+    host.flushInject(order);
+    return host;
+  };
+
+  // (a) 两个服务都在：presetForSession 的结果优先，绝不调用已废弃的 stateOf。
+  //     同时覆盖两种注入回调顺序，确认后者不会覆盖先建立的 preferred reader。
+  for (const order of [['agentPresets', 'sessionProjections'], ['sessionProjections', 'agentPresets']]) {
+    let projectionCalls = 0;
+    const host = makePresetHost({
+      agentPresets: { presetForSession: () => 'minimal' },
+      sessionProjections: { stateOf: () => { projectionCalls += 1; return 'standard'; } },
+      order,
+    });
+    const agent = makeAgent('s-ap-' + order.join('-'), 'standard');
+    host.fire('agent/created', { agent: agent.agent });
+    check('presetForSession 优先（注入顺序 ' + order.join('→') + '）', agent.restrictCalls.length, 1);
+    check('不调用已废弃的 sessionProjections.stateOf（' + order.join('→') + '）', projectionCalls, 0);
+  }
+
+  // (b) agentPresets 服务在 0.2.0/0.2.1 也存在，但没有 presetForSession：必须退回投影。
+  let fallbackCalls = 0;
+  const noMethodHost = makePresetHost({
+    agentPresets: {},
+    sessionProjections: { stateOf: () => { fallbackCalls += 1; return 'minimal'; } },
+    order: ['sessionProjections', 'agentPresets'],
+  });
+  const noMethod = makeAgent('s-nomethod', 'standard');
+  noMethodHost.fire('agent/created', { agent: noMethod.agent });
+  check('服务存在但没有 presetForSession 时退回投影', noMethod.restrictCalls.length, 1);
+  check('退回投影时确实读了投影', fallbackCalls, 1);
+
+  // (c) 没有 agentPresets 服务时退回投影。
+  let noServiceCalls = 0;
+  const projectionOnlyHost = makePresetHost({
+    sessionProjections: { stateOf: () => { noServiceCalls += 1; return 'minimal'; } },
+    order: ['sessionProjections'],
+  });
+  const projectionOnly = makeAgent('s-projonly', 'standard');
+  projectionOnlyHost.fire('agent/created', { agent: projectionOnly.agent });
+  check('没有 agentPresets 服务时退回投影', projectionOnly.restrictCalls.length, 1);
+  check('没有 agentPresets 时读了投影', noServiceCalls, 1);
+
+  // (d) 两个服务都没有：退回 header（section 1 的默认路径；这里显式确认）。
+  const noServicesHost = makeHost();
+  apply(noServicesHost.ctx, { servers: [] });
+  const headerOnly = makeAgent('s-headeronly', 'minimal');
+  noServicesHost.fire('agent/created', { agent: headerOnly.agent });
+  check('两个服务都没有时退回 header', headerOnly.restrictCalls.length, 1);
+
+  // (e) presetForSession 可用但返回 null/undefined/空串或抛错：按函数选择，不换回投影；
+  //     本次直接退回头部。stateOf 一次都不能被调到（0.2.2+ 会打 deprecation warning）。
+  const emptyResults = [
+    ['null', 'null', () => null],
+    ['undefined', 'undefined', () => undefined],
+    ['empty', '空串', () => ''],
+    ['throws', '抛错', () => { throw new Error('projection read failed'); }],
+  ];
+  for (const [slug, label, presetForSession] of emptyResults) {
+    let projectionCalls = 0;
+    const host = makePresetHost({
+      agentPresets: { presetForSession },
+      sessionProjections: { stateOf: () => { projectionCalls += 1; return 'minimal'; } },
+      order: ['agentPresets', 'sessionProjections'],
+    });
+    const agent = makeAgent('s-empty-' + slug, 'standard');
+    host.fire('agent/created', { agent: agent.agent });
+    check('presetForSession 返回 ' + label + ' 时不改走投影', projectionCalls, 0);
+    check('presetForSession 返回 ' + label + ' 时按 header 判断（standard 不摘）', agent.restrictCalls, []);
+  }
+
+  // 返回值不可用时确实用了 header：header 为 minimal 时仍应摘掉。
+  let nullCalls = 0;
+  const nullHost = makePresetHost({
+    agentPresets: { presetForSession: () => null },
+    sessionProjections: { stateOf: () => { nullCalls += 1; return 'standard'; } },
+    order: ['agentPresets', 'sessionProjections'],
+  });
+  const headerFallback = makeAgent('s-null-header', 'minimal');
+  nullHost.fire('agent/created', { agent: headerFallback.agent });
+  check('presetForSession 为 null 时 header=minimal 仍摘掉', headerFallback.restrictCalls.length, 1);
+  check('presetForSession 为 null 时仍不调用投影', nullCalls, 0);
 }
 
 rmSync(HOME, { recursive: true, force: true });

@@ -78,8 +78,8 @@ console.log(String.fromCharCode(10) + '3. B2 peer 范围');
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const ranges = Object.values(pkg.peerDependencies);
   check('三个 peer 包', ranges.length, 3);
-  const accepted = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.4', '0.3.0', '0.3.1'];
-  const refused = ['0.2.0-rc.1', '0.2.1-alpha.5', '0.2.2-alpha.2', '0.2.3-alpha.1', '0.2.3', '0.2.9', '0.3.0-0', '0.3.0-alpha.1', '0.4.0-0', '0.4.0-rc.1', '0.4.0'];
+  const accepted = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.5', '0.3.0-rc.1', '0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '0.3.1', '0.4.0-rc.1', '0.4.0', '0.4.1'];
+  const refused = ['0.2.0-rc.1', '0.2.1-alpha.5', '0.2.2-alpha.2', '0.2.3-alpha.1', '0.2.3', '0.2.9', '0.3.0-0', '0.3.0-alpha.1', '0.4.0-0', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.5.0-0', '0.5.0'];
   for (const version of accepted) {
     check('范围认 ' + version, ranges.every((r) => semver.satisfies(version, r)), true);
   }
@@ -125,11 +125,18 @@ console.log(String.fromCharCode(10) + '5. S8 canary —— dsh 的 tools.restric
     const semver = loadHostSemver();
     const text = readFileSync(hostToolsSource(hostTree), 'utf8');
     // 0.3.0 重写了工具注册表（Native/PTC 可组合根）：restrict() 的契约仍在，但实现换了。
-    // 0.2.x 的收集点在 inherited 循环里；0.3.x 的 restrictable 由 names(scope) 从全局层 +
+    // 0.2.x 的收集点在 inherited 循环里；0.3.x+ 的 restrictable 由 names(scope) 从全局层 +
     // 祖先层算出，且 allow 校验未知继承名、deny 不做校验（任何名字可预先 deny）。
-    const modern = semver.satisfies(hostVersion, '>=0.3.0-0');
+    // 0.4.0-rc.1 的 lib 输出保留同一组标记（rc.5→rc.1 只改内部 registered→getRegistration
+    // 和 shared chunk hash），所以不需要单独的 0.4 分支；但版本判定必须带 includePrerelease，
+    // 否则 plain semver 会把 0.4.0-rc.1 误判进 0.2.x 分支。
+    const modernFor = (v) => semver.satisfies(v, '>=0.3.0-0', { includePrerelease: true });
+    check('版本判定：0.2.2-rc.5 走旧分支', modernFor('0.2.2-rc.5'), false);
+    check('版本判定：0.3.0-rc.4 走现代分支', modernFor('0.3.0-rc.4'), true);
+    check('版本判定：0.4.0-rc.1 走现代分支', modernFor('0.4.0-rc.1'), true);
+    const modern = modernFor(hostVersion);
     if (modern) {
-      console.log('  host ' + hostVersion + ' (0.3.x tool registry)');
+      console.log('  host ' + hostVersion + ' (0.3.x+ tool registry)');
       truthy('restrict(filter) 仍在', /restrict\(filter\)\s*\{/.test(text));
       truthy('仍要求 scoped context', text.includes('requires a scoped context (agent.ctx)'));
       truthy('allow 仍对未知继承工具抛错', text.includes('names unknown inherited tool'));
@@ -163,7 +170,7 @@ console.log(String.fromCharCode(10) + '5. S8 canary —— dsh 的 tools.restric
 console.log(String.fromCharCode(10) + '覆盖缺口（本套件没测，别当成测过了）：');
 console.log('  · S1/S2 的防御性拷贝：Read 端在 JSON 边界之后，观察不到别名，只能靠审读');
 console.log('  · S8 的真实 tools.restrict：本套件只钉宿主契约（canary），不跑真作用域；' + String.fromCharCode(10) + '    真正的端到端已由用户在极简/PTC 两个模式实测过');
-console.log('  · /mcp-switch/default 端点、sessionProjections 分支：仍未覆盖');
+console.log('  · /mcp-switch/default 端点：仍未覆盖');
 
 rmSync(HOME, { recursive: true, force: true });
 console.log(failures === 0 ? 'ALL PASS' : failures + ' FAILED');
